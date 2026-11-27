@@ -130,8 +130,11 @@
     }
 
     @keyframes slideDownToast {
-      0% { transform: translate(-50%, -120%); opacity: 0; }
-      100% { transform: translate(-50%, 0); opacity: 1; }
+      0% { transform: translateY(-20px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    .animate-toast {
+      animation: slideDownToast 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
     .animate-toast {
       animation: slideDownToast 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -156,7 +159,7 @@
 <body class="bg-[#f8fafc] text-slate-900 font-sans antialiased overflow-x-hidden pb-24 selection:bg-blue-100">
 
   <!-- TOAST CONTAINER -->
-  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md space-y-2 pointer-events-none"></div>
+  <div id="toast-container" style="top: max(1rem, env(safe-area-inset-top));" class="fixed inset-x-0 z-50 px-4 flex flex-col items-center gap-2 pointer-events-none"></div>
 
   <!-- HEADER & ΕΝΑΛΛΑΓΗ ΡΟΛΟΥ -->
   <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
@@ -881,8 +884,8 @@
         danger: "bg-rose-600 text-white"
       };
       const el = document.createElement("div");
-      el.className = `animate-toast pointer-events-auto px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2 ${colors[type] || colors.info}`;
-      el.innerHTML = `<span class="flex-1">${escapeHtml(message)}</span>`;
+      el.className = `animate-toast pointer-events-auto w-full max-w-md px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold text-center flex items-center justify-center gap-2 ${colors[type] || colors.info}`;
+      el.innerHTML = `<span class="leading-snug">${escapeHtml(message)}</span>`;
       container.appendChild(el);
       setTimeout(() => {
         el.style.opacity = "0";
