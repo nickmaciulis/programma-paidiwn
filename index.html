@@ -1,0 +1,1935 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Οικογενειακό Πρόγραμμα</title>
+<!-- Favicon & PWA Meta Tags (iPhone & Android Add to Home Screen) -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Πρόγραμμα" />
+<meta name="theme-color" content="#ffffff" />
+<!-- Google Font: Inter (πλήρης υποστήριξη Ελληνικών) -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+<!-- Tailwind CSS via CDN -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+theme: {
+extend: {
+fontFamily: {
+sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+},
+},
+},
+};
+</script>
+<style>
+.no-scrollbar::-webkit-scrollbar {
+display: none;
+}
+.no-scrollbar {
+-ms-overflow-style: none;
+scrollbar-width: none;
+}
+@keyframes slideDownToast {
+0% { transform: translate(-50%, -120%); opacity: 0; }
+100% { transform: translate(-50%, 0); opacity: 1; }
+}
+.animate-toast {
+animation: slideDownToast 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes marqueeScroll {
+0% { transform: translateX(0%); }
+100% { transform: translateX(-50%); }
+}
+.marquee-track {
+display: flex;
+width: max-content;
+animation: marqueeScroll 16s linear infinite;
+will-change: transform;
+}
+.marquee-wrapper:hover .marquee-track,
+.marquee-wrapper.is-paused .marquee-track {
+animation-play-state: paused;
+}
+</style>
+</head>
+<body class="bg-[#f8fafc] text-slate-900 font-sans antialiased overflow-x-hidden pb-24 selection:bg-blue-100">
+<!-- TOAST CONTAINER -->
+<div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md space-y-2 pointer-events-none"></div>
+<!-- HEADER & ΕΝΑΛΛΑΓΗ ΡΟΛΟΥ -->
+<header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+<div class="max-w-3xl mx-auto px-4 py-3 space-y-3">
+<div class="flex items-center justify-between gap-2">
+<div class="min-w-0">
+<h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">
+📅 Οικογενειακό Πρόγραμμα
+</h1>
+<div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+<button id="sync-status-pill" type="button"
+class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200/80 transition cursor-pointer">
+<span>🟡 Σύνδεση...</span>
+</button>
+<button id="push-status-pill" type="button" title="Push ειδοποιήσεις ntfy ενεργές"
+class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200/80 transition cursor-pointer">
+<span>🔔 Push</span>
+</button>
+</div>
+</div>
+<div class="flex items-center gap-1.5 flex-shrink-0">
+<button id="btn-new-week" type="button" title="Νέα Εβδομάδα (Επαναφορά)"
+class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs font-bold transition flex items-center gap-1">
+<span>🔄</span>
+<span class="hidden sm:inline">Νέα Εβδομάδα</span>
+</button>
+<button id="btn-open-notifications" type="button" aria-label="Ειδοποιήσεις" title="Ιστορικό Ειδοποιήσεων"
+class="relative p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 transition">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+</svg>
+<span id="notif-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow-sm">0</span>
+</button>
+<button id="btn-open-settings" type="button" aria-label="Ρυθμίσεις" title="Ρυθμίσεις"
+class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 transition">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+</svg>
+</button>
+</div>
+</div>
+<!-- Εναλλαγή Ρόλου: Μπαμπάς / Μαμά -->
+<div class="bg-slate-100 p-1 rounded-2xl grid grid-cols-2 gap-1">
+<button id="role-dad" type="button" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-bold transition-all duration-200">
+<span>👨</span>
+<span>Μπαμπάς</span>
+</button>
+<button id="role-mom" type="button" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-bold transition-all duration-200">
+<span>👩</span>
+<span>Μαμά</span>
+</button>
+</div>
+</div>
+</header>
+<!-- ΚΥΡΙΩΣ ΠΕΡΙΕΧΟΜΕΝΟ -->
+<main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
+<!-- Κάρτα Επόμενης Μετακίνησης -->
+<section id="next-trip-widget"></section>
+<!-- Σύνοψη Μετακινήσεων -->
+<section id="summary-strip" class="grid grid-cols-3 gap-2.5"></section>
+<!-- Μπάρες Φίλτρων -->
+<section class="bg-white rounded-3xl border border-slate-200/80 p-3.5 shadow-sm space-y-2.5">
+<div id="child-filters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+<div id="status-filters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+<div id="day-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5 border-t border-slate-100"></div>
+</section>
+<!-- Λίστα Δραστηριοτήτων -->
+<section id="schedule-container" class="space-y-5"></section>
+</main>
+<!-- FLOATING ADD BUTTON -->
+<button id="btn-add-activity" type="button"
+class="fixed bottom-5 right-5 z-30 flex items-center gap-2 px-5 py-3.5 rounded-full bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold text-sm shadow-lg shadow-slate-900/25 transition">
+<span class="text-lg leading-none">+</span>
+<span>Νέα Δραστηριότητα</span>
+</button>
+<!-- =========================================================
+MODAL: ΠΡΟΣΘΗΚΗ / ΕΠΕΞΕΡΓΑΣΙΑ ΔΡΑΣΤΗΡΙΟΤΗΤΑΣ
+========================================================== -->
+<div id="activity-modal" data-modal-backdrop="activity-modal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+<div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] overflow-y-auto p-5 space-y-4">
+<div class="flex items-center justify-between">
+<h2 id="activity-modal-title" class="text-lg font-extrabold text-slate-900">Νέα Δραστηριότητα</h2>
+<button type="button" data-close-modal="activity-modal" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">✕</button>
+</div>
+<form id="activity-form" class="space-y-4">
+<input type="hidden" id="act-id" />
+<div class="grid grid-cols-2 gap-3">
+<div>
+<label class="block text-xs font-bold text-slate-600 mb-1">Παιδί</label>
+<select id="act-child" required class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-600 mb-1">Ημέρα</label>
+<select id="act-day" required class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+</div>
+</div>
+<div class="grid grid-cols-3 gap-3">
+<div class="col-span-2">
+<label class="block text-xs font-bold text-slate-600 mb-1">Δραστηριότητα</label>
+<input id="act-title" type="text" required placeholder="π.χ. Αγγλικά, Ποδόσφαιρο..."
+class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-600 mb-1">Εικονίδιο</label>
+<select id="act-icon" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+<option value="🇬🇧">🇬🇧 Αγγλικά</option>
+<option value="🇫🇷">🇫🇷 Γαλλικά</option>
+<option value="⚽">⚽ Ποδόσφαιρο</option>
+<option value="🥋">🥋 Taekwondo</option>
+<option value="🏊">🏊 Κολύμβηση</option>
+<option value="🏀">🏀 Μπάσκετ</option>
+<option value="🎵">🎵 Μουσική</option>
+<option value="🎨">🎨 Ζωγραφική</option>
+<option value="📚">📚 Μελέτη</option>
+<option value="🩰">🩰 Χορός</option>
+<option value="📌">📌 Άλλο</option>
+</select>
+</div>
+</div>
+<!-- Ώρες & Αυτόματη Διάρκεια -->
+<div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 space-y-2">
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-slate-600">🕒 Ώρα Έναρξης & Λήξης</span>
+<span id="act-duration-preview" class="text-xs font-extrabold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">⏱️ 1ω</span>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<div>
+<label class="block text-[11px] font-semibold text-slate-500 mb-1">Έναρξη (Πήγαινε)</label>
+<input id="act-start" type="time" required value="17:00"
+class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+</div>
+<div>
+<label class="block text-[11px] font-semibold text-slate-500 mb-1">Λήξη (Έλα / Παραλαβή)</label>
+<input id="act-end" type="time" required value="18:00"
+class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+</div>
+</div>
+</div>
+<!-- Τοποθεσία / Πινέζα Google Maps -->
+<div class="space-y-2">
+<label class="block text-xs font-bold text-slate-600">📍 Τοποθεσία (Google Maps)</label>
+<select id="act-pin-select" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+<div id="custom-pin-box" class="hidden bg-blue-50/70 border border-blue-200 rounded-2xl p-3 space-y-2.5">
+<div class="flex gap-2">
+<input id="custom-pin-query" type="text" placeholder="Όνομα ή διεύθυνση (π.χ. Γήπεδο Χαλανδρίου)"
+class="flex-1 rounded-xl border border-blue-200 bg-white px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
+<button id="btn-search-gmaps" type="button"
+class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold whitespace-nowrap transition">
+🔍 Google Maps
+</button>
+</div>
+<input id="custom-pin-url" type="url" placeholder="Προαιρετικά: επικόλληση συνδέσμου Google Maps"
+class="w-full rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
+<label class="flex items-center gap-2 text-xs font-semibold text-blue-900 cursor-pointer">
+<input id="custom-pin-save" type="checkbox" checked class="rounded text-blue-600 focus:ring-blue-500" />
+<span>Αποθήκευση στις προεπιλεγμένες πινέζες</span>
+</label>
+</div>
+</div>
+<!-- Σημειώσεις (Κυλιόμενο Banner) -->
+<div>
+<label class="block text-xs font-bold text-slate-600 mb-1">📌 Έξτρα Σημείωση (εμφανίζεται ως κυλιόμενο banner)</label>
+<input id="act-note" type="text" placeholder="π.χ. Μην ξεχάσεις τη στολή / δίδακτρα 50€..."
+class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500" />
+</div>
+<div class="flex gap-2 pt-2">
+<button type="button" data-close-modal="activity-modal"
+class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+Άκυρο
+</button>
+<button type="submit"
+class="flex-1 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-sm transition">
+💾 Αποθήκευση
+</button>
+</div>
+</form>
+</div>
+</div>
+<!-- =========================================================
+MODAL: ΑΝΑΘΕΣΗ ΣΕ ΑΛΛΟΝ (ΠΑΠΠΟΥΣ / ΓΙΑΓΙΑ / ΦΙΛΟΣ)
+========================================================== -->
+<div id="other-modal" data-modal-backdrop="other-modal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+<div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="text-base font-extrabold text-slate-900">👴/🧑‍🤝‍🧑 Ανάθεση σε Άλλον</h2>
+<button type="button" data-close-modal="other-modal" class="p-2 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm">✕</button>
+</div>
+<p id="other-modal-subtitle" class="text-xs font-semibold text-slate-500"></p>
+<div class="grid grid-cols-2 gap-2">
+<button type="button" data-other-preset="Παππούς" class="py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-bold text-sm transition">👴 Παππούς</button>
+<button type="button" data-other-preset="Γιαγιά" class="py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-bold text-sm transition">👵 Γιαγιά</button>
+<button type="button" data-other-preset="Παππούς / Γιαγιά" class="py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-bold text-sm transition">👴👵 Παππούς/Γιαγιά</button>
+<button type="button" data-other-preset="Φίλος / Γονιός" class="py-2.5 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 font-bold text-sm transition">🧑‍🤝‍🧑 Φίλος</button>
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-600 mb-1">Ή γράψε συγκεκριμένο όνομα:</label>
+<input id="other-custom-name" type="text" placeholder="π.χ. Θεία Μαρία, Μπαμπάς του Νίκου..."
+class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+</div>
+<div class="flex gap-2">
+<button type="button" data-close-modal="other-modal" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">Άκυρο</button>
+<button id="btn-confirm-other" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">✅ Επιβεβαίωση</button>
+</div>
+</div>
+</div>
+<!-- =========================================================
+MODAL: ΑΚΥΡΩΣΗ ΓΙΑ ΑΥΤΗ ΤΗΝ ΕΒΔΟΜΑΔΑ
+========================================================== -->
+<div id="cancel-modal" data-modal-backdrop="cancel-modal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+<div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="text-base font-extrabold text-slate-900">🌧️ Ακύρωση για αυτή την εβδομάδα</h2>
+<button type="button" data-close-modal="cancel-modal" class="p-2 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm">✕</button>
+</div>
+<p id="cancel-modal-subtitle" class="text-xs font-semibold text-slate-500"></p>
+<div class="grid grid-cols-2 gap-2">
+<button type="button" data-cancel-reason="Βροχή / Καιρός" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition">🌧️ Βροχή / Καιρός</button>
+<button type="button" data-cancel-reason="Αργία / Κλειστά" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition">🏛️ Αργία / Κλειστά</button>
+<button type="button" data-cancel-reason="Ασθένεια" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition">🤒 Ασθένεια</button>
+<button type="button" data-cancel-reason="Έκτακτο κώλυμα" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition">📌 Έκτακτο</button>
+</div>
+<input id="cancel-custom-reason" type="text" placeholder="Προαιρετικός λόγος ακύρωσης..."
+class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-slate-500" />
+<div class="flex gap-2">
+<button type="button" data-close-modal="cancel-modal" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">Άκυρο</button>
+<button id="btn-confirm-cancel" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm">🌧️ Ακύρωση</button>
+</div>
+</div>
+</div>
+<!-- =========================================================
+MODAL: ΝΕΑ ΕΒΔΟΜΑΔΑ (ΕΠΑΝΑΦΟΡΑ)
+========================================================== -->
+<div id="new-week-modal" data-modal-backdrop="new-week-modal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+<div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="text-base font-extrabold text-slate-900">🔄 Προετοιμασία Νέας Εβδομάδας</h2>
+<button type="button" data-close-modal="new-week-modal" class="p-2 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm">✕</button>
+</div>
+<p class="text-xs text-slate-600">Οι δραστηριότητες, οι ώρες και οι πινέζες σας παραμένουν ανέπαφες. Διάλεξε τι θέλεις να επαναφέρεις:</p>
+<div class="space-y-2.5 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80 text-sm font-semibold text-slate-700">
+<label class="flex items-center gap-2.5 cursor-pointer">
+<input id="nw-reset-completed" type="checkbox" checked class="w-4 h-4 rounded text-blue-600" />
+<span>Καθαρισμός «✅ Έφτασε / Παραλήφθηκε»</span>
+</label>
+<label class="flex items-center gap-2.5 cursor-pointer">
+<input id="nw-reset-cancelled" type="checkbox" checked class="w-4 h-4 rounded text-blue-600" />
+<span>Επαναφορά ακυρωμένων δραστηριοτήτων (🌧️)</span>
+</label>
+<label class="flex items-center gap-2.5 cursor-pointer">
+<input id="nw-reset-assignments" type="checkbox" checked class="w-4 h-4 rounded text-blue-600" />
+<span>Επαναφορά αναθέσεων σε «Εκκρεμεί»</span>
+</label>
+<label class="flex items-center gap-2.5 cursor-pointer">
+<input id="nw-reset-notes" type="checkbox" class="w-4 h-4 rounded text-blue-600" />
+<span>Καθαρισμός έκτακτων σημειώσεων (📌)</span>
+</label>
+</div>
+<div class="flex gap-2">
+<button type="button" data-close-modal="new-week-modal" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">Άκυρο</button>
+<button id="btn-confirm-new-week" type="button" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm">🔄 Επαναφορά</button>
+</div>
+</div>
+</div>
+<!-- =========================================================
+MODAL: ΕΠΙΒΕΒΑΙΩΣΗ ΔΙΑΓΡΑΦΗΣ
+========================================================== -->
+<div id="delete-modal" data-modal-backdrop="delete-modal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+<div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl p-5 space-y-4">
+<h2 class="text-base font-extrabold text-slate-900">🗑️ Διαγραφή Δραστηριότητας</h2>
+<p id="delete-modal-text" class="text-sm text-slate-600"></p>
+<div class="flex gap-2">
+<button type="button" data-close-modal="delete-modal" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">Άκυρο</button>
+<button id="btn-confirm-delete" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm">Διαγραφή</button>
+</div>
+</div>
+</div>
+<!-- =========================================================
+MODAL: ΙΣΤΟΡΙΚΟ ΕΙΔΟΠΟΙΗΣΕΩΝ
+========================================================== -->
+<div id="notifications-modal" data-modal-backdrop="notifications-modal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+<div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[85vh] flex flex-col">
+<div class="flex items-center justify-between p-5 border-b border-slate-100">
+<h2 class="text-base font-extrabold text-slate-900">🔔 Πρόσφατες Ενημερώσεις</h2>
+<div class="flex items-center gap-2">
+<button id="btn-clear-notifs" type="button" class="text-xs font-bold text-rose-600 hover:underline px-2 py-1">Καθαρισμός</button>
+<button type="button" data-close-modal="notifications-modal" class="p-2 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm">✕</button>
+</div>
+</div>
+<div id="notifications-list" class="p-4 space-y-2.5 overflow-y-auto flex-1"></div>
+</div>
+</div>
+<!-- =========================================================
+MODAL: ΡΥΘΜΙΣΕΙΣ (ΠΑΙΔΙΑ / ΠΙΝΕΖΕΣ / ΕΙΔΟΠΟΙΗΣΕΙΣ NTFY)
+========================================================== -->
+<div id="settings-modal" data-modal-backdrop="settings-modal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+<div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] flex flex-col">
+<div class="flex items-center justify-between p-5 pb-3">
+<h2 class="text-lg font-extrabold text-slate-900">⚙️ Ρυθμίσεις</h2>
+<button type="button" data-close-modal="settings-modal" class="p-2 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm">✕</button>
+</div>
+<!-- Καρτέλες Ρυθμίσεων -->
+<div class="px-5 pb-3 border-b border-slate-100">
+<div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-2xl text-xs font-bold">
+<button type="button" data-settings-tab="children" class="settings-tab-btn py-2 px-2 rounded-xl transition">👶 Παιδιά</button>
+<button type="button" data-settings-tab="pins" class="settings-tab-btn py-2 px-2 rounded-xl transition">📍 Πινέζες</button>
+<button type="button" data-settings-tab="push" class="settings-tab-btn py-2 px-2 rounded-xl transition">🔔 Ειδοποιήσεις</button>
+</div>
+</div>
+<div class="p-5 overflow-y-auto flex-1 space-y-4">
+<!-- TAB 1: ΠΑΙΔΙΑ & ΧΡΩΜΑΤΑ -->
+<div id="settings-panel-children" class="space-y-4">
+<div id="children-settings-list" class="space-y-3"></div>
+<button id="btn-save-children" type="button" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">
+💾 Αποθήκευση Παιδιών & Χρωμάτων
+</button>
+<div class="pt-3 border-t border-slate-200 space-y-2">
+<p class="text-[11px] font-bold text-slate-500">🧪 Δοκιμή Προεπισκόπησης (Δευτέρα – Κυριακή)</p>
+<button id="btn-load-demo-week" type="button"
+class="w-full py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-bold text-xs transition">
+🧪 Φόρτωση Δοκιμαστικού Προγράμματος (7 ημέρες)
+</button>
+</div>
+</div>
+<!-- TAB 2: ΠΙΝΕΖΕΣ GOOGLE MAPS -->
+<div id="settings-panel-pins" class="hidden space-y-4">
+<div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2.5">
+<p class="text-xs font-extrabold text-slate-700">+ Νέα Πινέζα Google Maps</p>
+<input id="new-pin-name" type="text" placeholder="Όνομα (π.χ. Φροντιστήριο Αγγλικών)"
+class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
+<input id="new-pin-query" type="text" placeholder="Διεύθυνση ή link Google Maps"
+class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
+<button id="btn-add-pin" type="button" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition">
+Προσθήκη Πινέζας
+</button>
+</div>
+<div id="pins-settings-list" class="space-y-2"></div>
+</div>
+<!-- TAB 3: PUSH ΕΙΔΟΠΟΙΗΣΕΙΣ (NTFY) -->
+<div id="settings-panel-push" class="hidden space-y-4">
+<div class="flex items-center justify-between bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3.5">
+<div>
+<p class="text-sm font-extrabold text-indigo-950">Push Ειδοποιήσεις (ntfy)</p>
+<p class="text-[11px] text-indigo-700 font-medium">Ενημέρωση και με κλειστή οθόνη σε Android & iPhone</p>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input id="push-enabled-toggle" type="checkbox" class="sr-only peer" />
+<div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+</label>
+</div>
+<div class="space-y-2">
+<label class="block text-xs font-bold text-slate-600">🔑 Μυστικός Κωδικός Οικογένειας (ntfy prefix)</label>
+<div class="flex gap-2">
+<input id="push-family-code" type="text" placeholder="π.χ. family-84sz-ag43"
+class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-mono font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+<button id="btn-regen-code" type="button" title="Νέος τυχαίος κωδικός"
+class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">🎲</button>
+</div>
+</div>
+<div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+<p class="text-xs font-extrabold text-slate-700">📲 Topics για την εφαρμογή ntfy:</p>
+<div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
+<div class="min-w-0">
+<p class="text-[10px] font-bold text-blue-600">👨 Κινητό Μπαμπά</p>
+<p id="topic-dad-display" class="text-xs font-mono font-bold text-slate-800 truncate"></p>
+</div>
+<button id="btn-copy-dad-topic" type="button" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold flex-shrink-0">Αντιγραφή</button>
+</div>
+<div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
+<div class="min-w-0">
+<p class="text-[10px] font-bold text-fuchsia-600">👩 Κινητό Μαμάς</p>
+<p id="topic-mom-display" class="text-xs font-mono font-bold text-slate-800 truncate"></p>
+</div>
+<button id="btn-copy-mom-topic" type="button" class="px-2.5 py-1.5 rounded-lg bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-700 text-xs font-bold flex-shrink-0">Αντιγραφή</button>
+</div>
+</div>
+<button id="btn-save-push" type="button" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition">
+💾 Αποθήκευση Κωδικού & Ρυθμίσεων
+</button>
+<div class="grid grid-cols-2 gap-2 pt-1">
+<button id="btn-test-dad-push" type="button" class="py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-bold text-xs transition">
+🔔 Δοκιμή Μπαμπά
+</button>
+<button id="btn-test-mom-push" type="button" class="py-2.5 px-3 rounded-xl bg-fuchsia-50 hover:bg-fuchsia-100 border border-fuchsia-200 text-fuchsia-800 font-bold text-xs transition">
+🔔 Δοκιμή Μαμάς
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- =========================================================
+JAVASCRIPT + FIREBASE FIRESTORE (LIVE SYNC) + NTFY PUSH
+========================================================== -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+// =========================================================
+// 1. FIREBASE CONFIG
+// =========================================================
+const firebaseConfig = {
+apiKey: "AIzaSyCig9FSEYEceYgA-fh9CLYdIjuMmkYBeqk",
+authDomain: "family-weekly-schedule-37b78.firebaseapp.com",
+projectId: "family-weekly-schedule-37b78",
+storageBucket: "family-weekly-schedule-37b78.firebasestorage.app",
+messagingSenderId: "428080951601",
+appId: "1:428080951601:web:5c8a2462020955fba3c010"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const scheduleDocRef = doc(db, "family_schedules", "main");
+// =========================================================
+// 2. ΣΤΑΘΕΡΕΣ & ΑΡΧΙΚΑ / ΔΟΚΙΜΑΣΤΙΚΑ ΔΕΔΟΜΕΝΑ
+// =========================================================
+const DAYS = [
+{ id: 1, name: "Δευτέρα", short: "Δευ" },
+{ id: 2, name: "Τρίτη", short: "Τρι" },
+{ id: 3, name: "Τετάρτη", short: "Τετ" },
+{ id: 4, name: "Πέμπτη", short: "Πεμ" },
+{ id: 5, name: "Παρασκευή", short: "Παρ" },
+{ id: 6, name: "Σάββατο", short: "Σαβ" },
+{ id: 0, name: "Κυριακή", short: "Κυρ" }
+];
+const COLOR_PALETTE = [
+{ id: "blue", label: "Μπλε", hex: "#2563eb", bg: "bg-blue-50", text: "text-blue-700", border: "border-blue-200", ring: "ring-blue-500" },
+{ id: "emerald", label: "Πράσινο", hex: "#059669", bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200", ring: "ring-emerald-500" },
+{ id: "violet", label: "Μωβ", hex: "#7c3aed", bg: "bg-violet-50", text: "text-violet-700", border: "border-violet-200", ring: "ring-violet-500" },
+{ id: "rose", label: "Ροζ/Κόκκινο", hex: "#e11d48", bg: "bg-rose-50", text: "text-rose-700", border: "border-rose-200", ring: "ring-rose-500" },
+{ id: "amber", label: "Πορτοκαλί", hex: "#d97706", bg: "bg-amber-50", text: "text-amber-700", border: "border-amber-200", ring: "ring-amber-500" },
+{ id: "cyan", label: "Γαλάζιο", hex: "#0891b2", bg: "bg-cyan-50", text: "text-cyan-700", border: "border-cyan-200", ring: "ring-cyan-500" }
+];
+function generateFamilyCode() {
+const part = () => Math.random().toString(36).substring(2, 6);
+return `family-${part()}-${part()}`;
+}
+function createEmptyLeg() {
+return {
+status: "pending", // pending | confirmed | swap | other
+assignee: null, // dad | mom | null
+otherName: "",
+assignedBy: null,
+updatedAt: null,
+completed: false,
+completedAt: null
+};
+}
+function buildDemoActivities(c1Id = "c1", c2Id = "c2") {
+return [
+// ΔΕΥΤΕΡΑ
+{
+id: "a1", childId: c1Id, day: 1, title: "Αγγλικά", icon: "🇬🇧",
+startTime: "17:00", endTime: "18:30", pinId: "p1", customPin: null,
+note: "Να δώσουμε τα δίδακτρα (50€) στη γραμματεία",
+cancelled: false, cancelReason: "",
+dropoff: { status: "confirmed", assignee: "mom", otherName: "", assignedBy: "mom", updatedAt: "09:15", completed: false, completedAt: null },
+pickup: { status: "confirmed", assignee: "dad", otherName: "", assignedBy: "dad", updatedAt: "09:20", completed: false, completedAt: null }
+},
+{
+id: "a2", childId: c2Id, day: 1, title: "Taekwondo", icon: "🥋",
+startTime: "18:15", endTime: "19:30", pinId: "p3", customPin: null,
+note: "Μην ξεχάσεις τη στολή και το παγούρι!",
+cancelled: false, cancelReason: "",
+dropoff: createEmptyLeg(),
+pickup: { status: "other", assignee: null, otherName: "Παππούς", assignedBy: "mom", updatedAt: "10:05", completed: false, completedAt: null }
+},
+// ΤΡΙΤΗ
+{
+id: "a3", childId: c1Id, day: 2, title: "Ποδόσφαιρο", icon: "⚽",
+startTime: "17:30", endTime: "19:00", pinId: "p2", customPin: null,
+note: "Επικαλαμίδες και ζακέτα για μετά",
+cancelled: false, cancelReason: "",
+dropoff: { status: "confirmed", assignee: "dad", otherName: "", assignedBy: "dad", updatedAt: "11:10", completed: false, completedAt: null },
+pickup: { status: "swap", assignee: "dad", otherName: "", assignedBy: "dad", updatedAt: "14:20", completed: false, completedAt: null }
+},
+{
+id: "a4", childId: c2Id, day: 2, title: "Γαλλικά", icon: "🇫🇷",
+startTime: "16:30", endTime: "18:00", pinId: "p4", customPin: null,
+note: "",
+cancelled: false, cancelReason: "",
+dropoff: { status: "confirmed", assignee: "mom", otherName: "", assignedBy: "mom", updatedAt: "08:50", completed: false, completedAt: null },
+pickup: createEmptyLeg()
+},
+// ΤΕΤΑΡΤΗ
+{
+id: "a5", childId: c1Id, day: 3, title: "Αγγλικά", icon: "🇬🇧",
+startTime: "17:00", endTime: "18:30", pinId: "p1", customPin: null,
+note: "Έχουν τεστ — να έχει μαζί το workbook",
+cancelled: false, cancelReason: "",
+dropoff: { status: "other", assignee: null, otherName: "Γιαγιά", assignedBy: "dad", updatedAt: "12:00", completed: false, completedAt: null },
+pickup: { status: "confirmed", assignee: "mom", otherName: "", assignedBy: "mom", updatedAt: "12:15", completed: false, completedAt: null }
+},
+{
+id: "a6", childId: c2Id, day: 3, title: "Taekwondo", icon: "🥋",
+startTime: "18:30", endTime: "19:45", pinId: "p3", customPin: null,
+note: "",
+cancelled: false, cancelReason: "",
+dropoff: createEmptyLeg(),
+pickup: createEmptyLeg()
+},
+// ΠΕΜΠΤΗ
+{
+id: "a7", childId: c1Id, day: 4, title: "Ποδόσφαιρο", icon: "⚽",
+startTime: "17:30", endTime: "19:00", pinId: "p2", customPin: null,
+note: "",
+cancelled: true, cancelReason: "Βροχή / Καιρός",
+dropoff: createEmptyLeg(),
+pickup: createEmptyLeg()
+},
+{
+id: "a8", childId: c2Id, day: 4, title: "Γαλλικά", icon: "🇫🇷",
+startTime: "16:30", endTime: "18:00", pinId: "p4", customPin: null,
+note: "Φωτοτυπίες για το project",
+cancelled: false, cancelReason: "",
+dropoff: { status: "confirmed", assignee: "dad", otherName: "", assignedBy: "dad", updatedAt: "15:00", completed: true, completedAt: "16:28" },
+pickup: { status: "confirmed", assignee: "mom", otherName: "", assignedBy: "mom", updatedAt: "15:10", completed: true, completedAt: "18:03" }
+},
+// ΠΑΡΑΣΚΕΥΗ
+{
+id: "a9", childId: c1Id, day: 5, title: "Αγγλικά", icon: "🇬🇧",
+startTime: "17:30", endTime: "19:00", pinId: "p1", customPin: null,
+note: "Να πάρουμε το νέο βιβλίο από τη γραμματεία",
+cancelled: false, cancelReason: "",
+dropoff: { status: "confirmed", assignee: "mom", otherName: "", assignedBy: "mom", updatedAt: "16:40", completed: true, completedAt: "17:27" },
+pickup: { status: "confirmed", assignee: "dad", otherName: "", assignedBy: "dad", updatedAt: "16:45", completed: false, completedAt: null }
+},
+{
+id: "a10", childId: c2Id, day: 5, title: "Taekwondo", icon: "🥋",
+startTime: "19:15", endTime: "20:30", pinId: "p3", customPin: null,
+note: "Προπόνηση για εξετάσεις ζώνης!",
+cancelled: false, cancelReason: "",
+dropoff: createEmptyLeg(),
+pickup: { status: "confirmed", assignee: "mom", otherName: "", assignedBy: "mom", updatedAt: "17:00", completed: false, completedAt: null }
+},
+// ΣΑΒΒΑΤΟ
+{
+id: "a11", childId: c1Id, day: 6, title: "Αγώνας Ποδοσφαίρου", icon: "⚽",
+startTime: "10:30", endTime: "12:00", pinId: "p2", customPin: null,
+note: "Δεύτερη εμφάνιση & μπουκάλι νερό",
+cancelled: false, cancelReason: "",
+dropoff: { status: "confirmed", assignee: "dad", otherName: "", assignedBy: "dad", updatedAt: "18:00", completed: false, completedAt: null },
+pickup: { status: "confirmed", assignee: "dad", otherName: "", assignedBy: "dad", updatedAt: "18:00", completed: false, completedAt: null }
+},
+{
+id: "a12", childId: c2Id, day: 6, title: "Γαλλικά (Εργαστήρι)", icon: "🇫🇷",
+startTime: "11:00", endTime: "12:30", pinId: "p4", customPin: null,
+note: "",
+cancelled: false, cancelReason: "",
+dropoff: { status: "confirmed", assignee: "mom", otherName: "", assignedBy: "mom", updatedAt: "18:05", completed: false, completedAt: null },
+pickup: { status: "other", assignee: null, otherName: "Φίλος / Γονιός", assignedBy: "mom", updatedAt: "18:10", completed: false, completedAt: null }
+},
+// ΚΥΡΙΑΚΗ
+{
+id: "a13", childId: c2Id, day: 0, title: "Σεμινάριο Taekwondo", icon: "🥋",
+startTime: "11:00", endTime: "12:30", pinId: "p3", customPin: null,
+note: "Μαζί με προστατευτικά και ζώνη",
+cancelled: false, cancelReason: "",
+dropoff: createEmptyLeg(),
+pickup: createEmptyLeg()
+}
+];
+}
+const DEFAULT_STATE = {
+children: [
+{ id: "c1", name: "Παιδί 1", color: "blue" },
+{ id: "c2", name: "Παιδί 2", color: "emerald" }
+],
+pins: [
+{ id: "p1", name: "Φροντιστήριο Αγγλικών", query: "Φροντιστήριο Αγγλικών", url: "" },
+{ id: "p2", name: "Γήπεδο Ποδοσφαίρου", query: "Γήπεδο Ποδοσφαίρου", url: "" },
+{ id: "p3", name: "Σχολή Taekwondo", query: "Σχολή Taekwondo", url: "" },
+{ id: "p4", name: "Γαλλικό Ινστιτούτο", query: "Γαλλικά", url: "" }
+],
+pushSettings: {
+enabled: true,
+familyCode: "family-84sz-ag43"
+},
+activities: buildDemoActivities("c1", "c2"),
+notifications: []
+};
+// =========================================================
+// 3. ΚΑΤΑΣΤΑΣΗ ΕΦΑΡΜΟΓΗΣ (STATE)
+// =========================================================
+let state = structuredClone(DEFAULT_STATE);
+let currentRole = localStorage.getItem("family_schedule_role") || "dad";
+let lastSeenNotifId = localStorage.getItem("family_schedule_last_seen_notif") || null;
+let filters = {
+childId: "all",
+status: "all",
+day: "all"
+};
+let isCloudConnected = false;
+let lastRemoteNotifId = null;
+let activeOtherTarget = null;
+let activeCancelTarget = null;
+let activeDeleteTarget = null;
+// =========================================================
+// 4. ΒΟΗΘΗΤΙΚΕΣ ΣΥΝΑΡΤΗΣΕΙΣ
+// =========================================================
+function roleLabel(role) {
+return role === "dad" ? "Μπαμπάς" : "Μαμά";
+}
+function roleEmoji(role) {
+return role === "dad" ? "👨" : "👩";
+}
+function otherRole(role) {
+return role === "dad" ? "mom" : "dad";
+}
+function nowTimeStr() {
+const d = new Date();
+return d.toLocaleTimeString("el-GR", { hour: "2-digit", minute: "2-digit" });
+}
+function timeToMinutes(t) {
+if (!t || !t.includes(":")) return 0;
+const [h, m] = t.split(":").map(Number);
+return h * 60 + m;
+}
+function formatDuration(start, end) {
+const diff = timeToMinutes(end) - timeToMinutes(start);
+if (diff <= 0) return "—";
+const h = Math.floor(diff / 60);
+const m = diff % 60;
+if (h > 0 && m > 0) return `${h}ω ${m}λ`;
+if (h > 0) return `${h}ω`;
+return `${m}λ`;
+}
+function getChild(childId) {
+return state.children.find(c => c.id === childId) || state.children[0] || { id: "c1", name: "Παιδί", color: "blue" };
+}
+function getColorMeta(colorId) {
+return COLOR_PALETTE.find(c => c.id === colorId) || COLOR_PALETTE[0];
+}
+function getPinForActivity(act) {
+if (!act) return null;
+if (act.pinId) {
+const found = state.pins.find(p => p.id === act.pinId);
+if (found) return found;
+}
+if (act.customPin && (act.customPin.name || act.customPin.url || act.customPin.query)) {
+return act.customPin;
+}
+return null;
+}
+function getMapsUrl(pin) {
+if (!pin) return "";
+if (pin.url && pin.url.trim().startsWith("http")) return pin.url.trim();
+return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pin.query || pin.name)}`;
+}
+function escapeHtml(str) {
+return String(str || "")
+.replace(/&/g, "&amp;")
+.replace(/</g, "&lt;")
+.replace(/>/g, "&gt;")
+.replace(/"/g, "&quot;");
+}
+function showToast(message, type = "info") {
+const container = document.getElementById("toast-container");
+const colors = {
+info: "bg-slate-900 text-white",
+success: "bg-emerald-600 text-white",
+warning: "bg-amber-500 text-slate-950",
+danger: "bg-rose-600 text-white"
+};
+const el = document.createElement("div");
+el.className = `animate-toast pointer-events-auto px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2 ${colors[type] || colors.info}`;
+el.innerHTML = `<span class="flex-1">${escapeHtml(message)}</span>`;
+container.appendChild(el);
+setTimeout(() => {
+el.style.opacity = "0";
+el.style.transition = "opacity 0.25s ease";
+setTimeout(() => el.remove(), 260);
+}, 3600);
+}
+function updateSyncPill(status) {
+const pill = document.getElementById("sync-status-pill");
+if (status === "live") {
+pill.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200/80 transition cursor-pointer";
+pill.innerHTML = "<span>🟢 Live Sync</span>";
+} else if (status === "error") {
+pill.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200/80 transition cursor-pointer";
+pill.innerHTML = "<span>🔴 Σφάλμα Sync</span>";
+} else {
+pill.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200/80 transition cursor-pointer";
+pill.innerHTML = "<span>🟡 Σύνδεση...</span>";
+}
+}
+function updatePushPill() {
+const pill = document.getElementById("push-status-pill");
+if (state.pushSettings?.enabled && state.pushSettings?.familyCode) {
+pill.classList.remove("hidden");
+} else {
+pill.classList.add("hidden");
+}
+}
+// =========================================================
+// 5. ΑΠΟΣΤΟΛΗ PUSH ΕΙΔΟΠΟΙΗΣΗΣ ΜΕΣΩ NTFY.SH
+// =========================================================
+async function sendNtfyPush(targetRole, title, message, priority = 3, tags = ["calendar"]) {
+const ps = state.pushSettings;
+if (!ps || !ps.enabled || !ps.familyCode) return false;
+const cleanCode = ps.familyCode.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+if (!cleanCode) return false;
+const topic = `${cleanCode}-${targetRole}`;
+try {
+const res = await fetch("https://ntfy.sh", {
+method: "POST",
+body: JSON.stringify({
+topic,
+title,
+message,
+priority: Number(priority) || 3,
+tags
+})
+});
+return res.ok;
+} catch (err) {
+console.error("ntfy error:", err);
+return false;
+}
+}
+// =========================================================
+// 6. ΑΠΟΘΗΚΕΥΣΗ & ΣΥΓΧΡΟΝΙΣΜΟΣ ΜΕ FIREBASE FIRESTORE
+// =========================================================
+async function saveToCloud(notifText = null, pushPayload = null) {
+if (!isCloudConnected) {
+showToast("Περίμενε 1 δευτερόλεπτο να ολοκληρωθεί η σύνδεση με το cloud...", "warning");
+return false;
+}
+if (notifText) {
+const notifItem = {
+id: "n_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+text: notifText,
+by: currentRole,
+time: nowTimeStr(),
+createdAt: Date.now()
+};
+lastRemoteNotifId = notifItem.id;
+lastSeenNotifId = notifItem.id;
+localStorage.setItem("family_schedule_last_seen_notif", lastSeenNotifId);
+state.notifications = [notifItem, ...(state.notifications || [])].slice(0, 30);
+}
+renderAll();
+try {
+await setDoc(scheduleDocRef, {
+children: state.children,
+pins: state.pins,
+pushSettings: state.pushSettings,
+activities: state.activities,
+notifications: state.notifications,
+updatedAt: Date.now()
+});
+} catch (err) {
+console.error("Firestore save error:", err);
+updateSyncPill("error");
+showToast("Σφάλμα αποθήκευσης στο cloud", "danger");
+return false;
+}
+if (pushPayload) {
+sendNtfyPush(
+pushPayload.targetRole,
+pushPayload.title,
+pushPayload.message,
+pushPayload.priority || 3,
+pushPayload.tags || ["calendar"]
+);
+}
+return true;
+}
+function initRealtimeSync() {
+onSnapshot(scheduleDocRef, async (snap) => {
+if (!snap.exists()) {
+try {
+await setDoc(scheduleDocRef, { ...state, updatedAt: Date.now() });
+isCloudConnected = true;
+updateSyncPill("live");
+renderAll();
+} catch (err) {
+console.error("Firestore init error:", err);
+updateSyncPill("error");
+}
+return;
+}
+const data = snap.data();
+const prevNotifId = lastRemoteNotifId;
+state.children = Array.isArray(data.children) && data.children.length ? data.children : DEFAULT_STATE.children;
+state.pins = Array.isArray(data.pins) ? data.pins : DEFAULT_STATE.pins;
+const savedPush = data.pushSettings || data.ntfy || data.push;
+state.pushSettings = savedPush && savedPush.familyCode
+? { enabled: Boolean(savedPush.enabled), familyCode: savedPush.familyCode }
+: { enabled: true, familyCode: "family-84sz-ag43" };
+state.activities = Array.isArray(data.activities) ? data.activities.map(a => ({
+...a,
+customPin: a.customPin || null,
+dropoff: { ...createEmptyLeg(), ...(a.dropoff || {}) },
+pickup: { ...createEmptyLeg(), ...(a.pickup || {}) },
+cancelled: Boolean(a.cancelled),
+cancelReason: a.cancelReason || ""
+})) : [];
+state.notifications = Array.isArray(data.notifications) ? data.notifications : [];
+const latestNotif = state.notifications[0];
+if (isCloudConnected && latestNotif && latestNotif.id !== prevNotifId && latestNotif.by !== currentRole) {
+showToast(latestNotif.text, "info");
+}
+if (latestNotif) lastRemoteNotifId = latestNotif.id;
+isCloudConnected = true;
+updateSyncPill("live");
+renderAll();
+}, (err) => {
+console.error("Firestore listener error:", err);
+updateSyncPill("error");
+});
+}
+// =========================================================
+// 7. ΕΛΕΓΧΟΣ ΣΥΓΚΡΟΥΣΗΣ ΩΡΑΡΙΟΥ (CONFLICT CHECK)
+// =========================================================
+function getConflictsMap() {
+const conflicts = new Set();
+const parentLegs = [];
+state.activities.forEach(act => {
+if (act.cancelled) return;
+[["dropoff", act.startTime], ["pickup", act.endTime]].forEach(([legKey, time]) => {
+const leg = act[legKey];
+if (leg && (leg.status === "confirmed" || leg.status === "swap") && leg.assignee && !leg.completed) {
+parentLegs.push({
+key: `${act.id}_${legKey}`,
+actId: act.id,
+day: Number(act.day),
+timeMin: timeToMinutes(time),
+timeStr: time,
+assignee: leg.assignee,
+pinId: act.pinId,
+title: act.title
+});
+}
+});
+});
+for (let i = 0; i < parentLegs.length; i++) {
+for (let j = i + 1; j < parentLegs.length; j++) {
+const a = parentLegs[i];
+const b = parentLegs[j];
+if (a.day === b.day && a.assignee === b.assignee && a.actId !== b.actId) {
+const diff = Math.abs(a.timeMin - b.timeMin);
+if (diff <= 20 && (a.pinId !== b.pinId || !a.pinId)) {
+conflicts.add(a.key);
+conflicts.add(b.key);
+}
+}
+}
+}
+return conflicts;
+}
+function checkConflictForCandidate(actId, legKey, role) {
+const targetAct = state.activities.find(a => a.id === actId);
+if (!targetAct) return null;
+const targetTime = legKey === "dropoff" ? targetAct.startTime : targetAct.endTime;
+const targetMin = timeToMinutes(targetTime);
+for (const act of state.activities) {
+if (act.cancelled || act.id === actId || Number(act.day) !== Number(targetAct.day)) continue;
+for (const [k, t] of [["dropoff", act.startTime], ["pickup", act.endTime]]) {
+const leg = act[k];
+if (leg && leg.assignee === role && !leg.completed && (leg.status === "confirmed" || leg.status === "swap")) {
+const diff = Math.abs(timeToMinutes(t) - targetMin);
+if (diff <= 20 && (act.pinId !== targetAct.pinId || !act.pinId)) {
+return { title: act.title, time: t, legLabel: k === "dropoff" ? "Πήγαινε" : "Έλα" };
+}
+}
+}
+}
+return null;
+}
+// =========================================================
+// 8. RENDERING FUNCTIONS
+// =========================================================
+function renderRoleSwitch() {
+const dadBtn = document.getElementById("role-dad");
+const momBtn = document.getElementById("role-mom");
+if (currentRole === "dad") {
+dadBtn.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-extrabold bg-blue-600 text-white shadow-sm transition-all duration-200";
+momBtn.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-bold text-slate-600 hover:bg-white/70 transition-all duration-200";
+} else {
+momBtn.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-extrabold bg-fuchsia-600 text-white shadow-sm transition-all duration-200";
+dadBtn.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-bold text-slate-600 hover:bg-white/70 transition-all duration-200";
+}
+}
+function renderNextTripWidget() {
+const el = document.getElementById("next-trip-widget");
+const now = new Date();
+const todayDay = now.getDay();
+const nowMin = now.getHours() * 60 + now.getMinutes();
+const upcoming = [];
+state.activities.forEach(act => {
+if (act.cancelled || Number(act.day) !== todayDay) return;
+[["dropoff", act.startTime, "🚗 Πήγαινε"], ["pickup", act.endTime, "🏠 Έλα"]].forEach(([legKey, time, label]) => {
+const leg = act[legKey];
+const tMin = timeToMinutes(time);
+if (!leg.completed && tMin >= nowMin - 15) {
+upcoming.push({ act, leg, legKey, time, tMin, label, diff: tMin - nowMin });
+}
+});
+});
+upcoming.sort((a, b) => a.tMin - b.tMin);
+const next = upcoming[0];
+if (!next) {
+el.innerHTML = "";
+return;
+}
+const child = getChild(next.act.childId);
+const pin = getPinForActivity(next.act);
+let countdownStr = "";
+if (next.diff <= 0) {
+countdownStr = "Τώρα!";
+} else if (next.diff < 60) {
+countdownStr = `Σε ${next.diff} λεπτά`;
+} else {
+const h = Math.floor(next.diff / 60);
+const m = next.diff % 60;
+countdownStr = m > 0 ? `Σε ${h}ω ${m}λ` : `Σε ${h} ώρες`;
+}
+let whoBadge = `<span class="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-400/30 text-[11px] font-bold">🟡 Εκκρεμεί</span>`;
+if (next.leg.status === "confirmed") {
+whoBadge = `<span class="px-2 py-0.5 rounded-full bg-white/15 text-white text-[11px] font-bold">${roleEmoji(next.leg.assignee)} ${roleLabel(next.leg.assignee)}</span>`;
+} else if (next.leg.status === "swap") {
+whoBadge = `<span class="px-2 py-0.5 rounded-full bg-rose-500/30 text-rose-100 border border-rose-400/40 text-[11px] font-bold">🔄 Αίτημα Αλλαγής</span>`;
+} else if (next.leg.status === "other") {
+whoBadge = `<span class="px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-100 text-[11px] font-bold">👴 ${escapeHtml(next.leg.otherName)}</span>`;
+}
+el.innerHTML = `
+<div class="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white rounded-3xl p-4 shadow-md flex items-center justify-between gap-3">
+<div class="min-w-0 space-y-1">
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="px-2 py-0.5 rounded-full bg-blue-500 text-white text-[10px] font-extrabold uppercase tracking-wide">⏳ ${countdownStr}</span>
+${whoBadge}
+</div>
+<p class="text-sm sm:text-base font-extrabold truncate">
+${next.label} • ${escapeHtml(next.act.icon)} ${escapeHtml(next.act.title)} (${escapeHtml(child.name)})
+</p>
+<p class="text-xs text-slate-300 font-semibold">🕒 Στις ${escapeHtml(next.time)}${pin ? ` • 📍 ${escapeHtml(pin.name)}` : ""}</p>
+</div>
+${pin ? `
+<a href="${escapeHtml(getMapsUrl(pin))}" target="_blank" rel="noopener"
+class="flex-shrink-0 px-3 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition flex items-center gap-1">
+<span>📍</span><span class="hidden sm:inline">Χάρτης</span>
+</a>
+` : ""}
+</div>
+`;
+}
+function renderSummaryStrip() {
+let pending = 0, swaps = 0, mine = 0;
+state.activities.forEach(act => {
+if (act.cancelled) return;
+[act.dropoff, act.pickup].forEach(leg => {
+if (leg.completed) return;
+if (leg.status === "pending") pending++;
+if (leg.status === "swap") swaps++;
+if ((leg.status === "confirmed" || leg.status === "swap") && leg.assignee === currentRole) mine++;
+});
+});
+document.getElementById("summary-strip").innerHTML = `
+<button type="button" data-quick-status="pending" class="bg-white rounded-2xl border border-slate-200/80 p-3 text-left hover:border-amber-300 transition shadow-sm">
+<p class="text-[11px] font-bold text-slate-500">🟡 Εκκρεμούν</p>
+<p class="text-xl font-black text-amber-600 mt-0.5">${pending}</p>
+</button>
+<button type="button" data-quick-status="swap" class="bg-white rounded-2xl border border-slate-200/80 p-3 text-left hover:border-rose-300 transition shadow-sm">
+<p class="text-[11px] font-bold text-slate-500">🔄 Αλλαγές</p>
+<p class="text-xl font-black text-rose-600 mt-0.5">${swaps}</p>
+</button>
+<button type="button" data-quick-status="mine" class="bg-white rounded-2xl border border-slate-200/80 p-3 text-left hover:border-blue-300 transition shadow-sm">
+<p class="text-[11px] font-bold text-slate-500">${roleEmoji(currentRole)} Δικές μου</p>
+<p class="text-xl font-black ${currentRole === "dad" ? "text-blue-600" : "text-fuchsia-600"} mt-0.5">${mine}</p>
+</button>
+`;
+}
+function renderFilters() {
+const childHtml = [
+`<button type="button" data-filter-child="all" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${filters.childId === "all" ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}">👨‍👩‍👧‍👦 Όλα τα παιδιά</button>`,
+...state.children.map(c => {
+const cm = getColorMeta(c.color);
+const active = filters.childId === c.id;
+return `<button type="button" data-filter-child="${escapeHtml(c.id)}" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${active ? "text-white shadow-sm" : `${cm.bg} ${cm.text}`}" style="${active ? `background-color:${cm.hex}` : ""}">
+<span class="w-2 h-2 rounded-full ${active ? "bg-white" : ""}" style="${!active ? `background-color:${cm.hex}` : ""}"></span>
+<span>${escapeHtml(c.name)}</span>
+</button>`;
+})
+].join("");
+document.getElementById("child-filters").innerHTML = childHtml;
+const statusOpts = [
+{ id: "all", label: "Όλες" },
+{ id: "pending", label: "🟡 Εκκρεμεί" },
+{ id: "swap", label: "🔄 Αίτημα Αλλαγής" },
+{ id: "mine", label: `${roleEmoji(currentRole)} Δικές μου` }
+];
+document.getElementById("status-filters").innerHTML = statusOpts.map(opt => {
+const active = filters.status === opt.id;
+return `<button type="button" data-filter-status="${opt.id}" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${active ? "bg-slate-800 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}">${opt.label}</button>`;
+}).join("");
+const todayId = new Date().getDay();
+const dayHtml = [
+`<button type="button" data-filter-day="all" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${filters.day === "all" ? "bg-blue-600 text-white" : "bg-slate-50 text-slate-600 hover:bg-slate-100"}">Όλη η εβδομάδα</button>`,
+...DAYS.map(d => {
+const active = String(filters.day) === String(d.id);
+const isToday = d.id === todayId;
+return `<button type="button" data-filter-day="${d.id}" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${active ? "bg-blue-600 text-white" : isToday ? "bg-blue-50 text-blue-700 border border-blue-200" : "bg-slate-50 text-slate-600 hover:bg-slate-100"}">${d.short}${isToday ? " •" : ""}</button>`;
+})
+].join("");
+document.getElementById("day-filters").innerHTML = dayHtml;
+}
+function renderLegBlock(act, legKey, conflicts) {
+const leg = act[legKey];
+const isDropoff = legKey === "dropoff";
+const timeStr = isDropoff ? act.startTime : act.endTime;
+const titleLabel = isDropoff ? "🚗 Πήγαινε" : "🏠 Έλα (Παραλαβή)";
+const completeLabel = isDropoff ? "✅ Έφτασε" : "✅ Παραλήφθηκε";
+const hasConflict = conflicts.has(`${act.id}_${legKey}`);
+let statusBadge = "";
+let metaText = "";
+let actionButtons = "";
+if (leg.completed) {
+statusBadge = `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">${completeLabel}</span>`;
+const who = leg.status === "other" ? escapeHtml(leg.otherName) : (leg.assignee ? roleLabel(leg.assignee) : "");
+metaText = `<p class="text-[11px] text-emerald-700 font-semibold">${who ? `${who} • ` : ""}Ολοκληρώθηκε στις ${escapeHtml(leg.completedAt || "—")}</p>`;
+actionButtons = `
+<button type="button" data-leg-action="undo-complete" data-act-id="${escapeHtml(act.id)}" data-leg="${legKey}"
+class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold transition">
+↩️ Αναίρεση
+</button>`;
+} else if (leg.status === "pending") {
+statusBadge = `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold">🟡 Εκκρεμεί</span>`;
+actionButtons = `
+<button type="button" data-leg-action="claim" data-act-id="${escapeHtml(act.id)}" data-leg="${legKey}"
+class="flex-1 py-2 px-3 rounded-xl ${currentRole === "dad" ? "bg-blue-600 hover:bg-blue-700" : "bg-fuchsia-600 hover:bg-fuchsia-700"} text-white text-xs font-bold transition active:scale-95">
+✋ Το αναλαμβάνω
+</button>
+<button type="button" data-leg-action="other" data-act-id="${escapeHtml(act.id)}" data-leg="${legKey}"
+class="py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold transition">
+👴 Άλλος
+</button>`;
+} else if (leg.status === "confirmed") {
+const isMine = leg.assignee === currentRole;
+const badgeClass = leg.assignee === "dad" ? "bg-blue-100 text-blue-800" : "bg-fuchsia-100 text-fuchsia-800";
+statusBadge = `<span class="px-2 py-0.5 rounded-full ${badgeClass} text-[11px] font-extrabold">${roleEmoji(leg.assignee)} ${roleLabel(leg.assignee)}</span>`;
+metaText = `<p class="text-[11px] text-slate-500 font-medium">Επιβεβαιώθηκε στις ${escapeHtml(leg.updatedAt || "—")}</p>`;
+if (isMine) {
+actionButtons = `
+<button type="button" data-leg-action="complete" data-act-id="${escapeHtml(act.id)}" data-leg="${legKey}"
+class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition active:scale-95">
+${completeLabel}
+</button>
+<button type="button" data-leg-action="swap" data-act-id="${escapeHtml(act.id)}" data-leg="${legKey}"
+class="py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition">
+🔄 Δεν προλαβαίνω
+</button>
+<button type="button" data-leg-action="other" data-act-id="${escapeHtml(act.id)}" data-leg="${legKey}" title="Ανάθεση σε άλλον"
+class="py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+👴
+</button>`;
+} else {
+actionButtons = `
+<button type="button" data-leg-action="claim" data-act-id="${escapeHtml(act.id)}" data-leg="${legKey}"
+class="py-1.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">
+✋ Το παίρνω εγώ
+</button>
+<button type="button" data-leg-action="other" data-act-id="${escapeHtml(act.id)}" data-leg="${legKey}"
+class="py-1.5 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">
+👴 Άλλος
+</button>`;
+}
+} else if (leg.status === "swap") {
+const isMine = leg.assignee === currentRole;
+statusBadge = `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-extrabold animate-pulse">🔄 Αίτημα Αλλαγής</span>`;
+metaText = `<p class="text-[11px] text-rose-700 font-semibold">${roleEmoji(leg.assignee)} Ο/Η ${roleLabel(leg.assignee)} δεν προλαβαίνει (${escapeHtml(leg.updatedAt || "—")})</p>`;
+if (isMine) {
+actionButtons = `
+<button type="button" data-leg-action="cancel-swap" data-act-id="${escapeHtml(act.id)}" data-leg="${legKey}"
+class="flex-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+↩️ Τελικά προλαβαίνω
+</button>
+<button type="button" data-leg-action="other" data-act-id="${escapeHtml(act.id)}" data-leg="${legKey}"
+class="py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold transition">
+👴 Άλλος
+</button>`;
+} else {
+actionButtons = `
+<button type="button" data-leg-action="claim" data-act-id="${escapeHtml(act.id)}" data-leg="${legKey}"
+class="flex-1 py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition active:scale-95">
+✅ Το αναλαμβάνω εγώ!
+</button>
+<button type="button" data-leg-action="other" data-act-id="${escapeHtml(act.id)}" data-leg="${legKey}"
+class="py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold transition">
+👴 Άλλος
+</button>`;
+}
+} else if (leg.status === "other") {
+statusBadge = `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[11px] font-extrabold">👴 ${escapeHtml(leg.otherName)}</span>`;
+metaText = `<p class="text-[11px] text-slate-500 font-medium">Καταχωρήθηκε από ${roleLabel(leg.assignedBy)} (${escapeHtml(leg.updatedAt || "—")})</p>`;
+actionButtons = `
+<button type="button" data-leg-action="complete" data-act-id="${escapeHtml(act.id)}" data-leg="${legKey}"
+class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+${completeLabel}
+</button>
+<button type="button" data-leg-action="claim" data-act-id="${escapeHtml(act.id)}" data-leg="${legKey}"
+class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+✋ Εγώ
+</button>
+<button type="button" data-leg-action="reset-leg" data-act-id="${escapeHtml(act.id)}" data-leg="${legKey}" title="Επαναφορά σε εκκρεμεί"
+class="py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition">
+✕
+</button>`;
+}
+return `
+<div class="rounded-2xl p-3 border ${leg.completed ? "bg-emerald-50/40 border-emerald-200/70" : leg.status === "swap" ? "bg-rose-50/50 border-rose-200" : "bg-slate-50/80 border-slate-200/70"} space-y-2">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-1.5">
+<span class="text-xs font-extrabold text-slate-800">${titleLabel}</span>
+<span class="text-xs font-bold text-slate-500">${escapeHtml(timeStr)}</span>
+</div>
+<div class="flex items-center gap-1.5 flex-wrap justify-end">
+${hasConflict ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">⚠️ Σύγκρουση ωραρίου</span>` : ""}
+${statusBadge}
+</div>
+</div>
+${metaText}
+${!act.cancelled ? `<div class="flex items-center gap-2 pt-0.5">${actionButtons}</div>` : ""}
+</div>
+`;
+}
+function renderSchedule() {
+const container = document.getElementById("schedule-container");
+const conflicts = getConflictsMap();
+const todayId = new Date().getDay();
+const filtered = state.activities.filter(act => {
+if (filters.childId !== "all" && act.childId !== filters.childId) return false;
+if (filters.day !== "all" && String(act.day) !== String(filters.day)) return false;
+if (filters.status === "pending") {
+return !act.cancelled && ((act.dropoff.status === "pending" && !act.dropoff.completed) || (act.pickup.status === "pending" && !act.pickup.completed));
+}
+if (filters.status === "swap") {
+return !act.cancelled && (act.dropoff.status === "swap" || act.pickup.status === "swap");
+}
+if (filters.status === "mine") {
+return !act.cancelled && (
+((act.dropoff.status === "confirmed" || act.dropoff.status === "swap") && act.dropoff.assignee === currentRole && !act.dropoff.completed) ||
+((act.pickup.status === "confirmed" || act.pickup.status === "swap") && act.pickup.assignee === currentRole && !act.pickup.completed)
+);
+}
+return true;
+});
+if (filtered.length === 0) {
+container.innerHTML = `
+<div class="bg-white rounded-3xl border border-slate-200/80 p-10 text-center space-y-2 shadow-sm">
+<p class="text-3xl">🗓️</p>
+<p class="text-sm font-extrabold text-slate-800">Δεν βρέθηκαν δραστηριότητες</p>
+<p class="text-xs text-slate-500">Δοκίμασε να αλλάξεις τα φίλτρα ή πρόσθεσε μια νέα δραστηριότητα.</p>
+</div>
+`;
+return;
+}
+const dayGroups = DAYS.map(d => {
+const items = filtered
+.filter(a => Number(a.day) === d.id)
+.sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+return { day: d, items };
+}).filter(g => g.items.length > 0);
+container.innerHTML = dayGroups.map(({ day, items }) => {
+const isToday = day.id === todayId;
+const cardsHtml = items.map(act => {
+const child = getChild(act.childId);
+const cm = getColorMeta(child.color);
+const pin = getPinForActivity(act);
+const duration = formatDuration(act.startTime, act.endTime);
+const noteBanner = act.note && act.note.trim() && !act.cancelled ? `
+<div class="marquee-wrapper overflow-hidden bg-amber-50 border border-amber-200/90 rounded-xl py-1.5 px-2 cursor-pointer"
+onclick="this.classList.toggle('is-paused')" title="Πάτησε για παύση">
+<div class="marquee-track text-xs font-bold text-amber-900">
+<span class="pr-10">📌 ${escapeHtml(act.note.trim())}</span>
+<span class="pr-10">📌 ${escapeHtml(act.note.trim())}</span>
+</div>
+</div>
+` : "";
+return `
+<article class="bg-white rounded-3xl border ${act.cancelled ? "border-slate-200 opacity-65" : "border-slate-200/80"} shadow-sm overflow-hidden transition">
+<div class="h-1.5 w-full" style="background-color: ${act.cancelled ? "#94a3b8" : cm.hex}"></div>
+<div class="p-4 space-y-3">
+<div class="flex items-start justify-between gap-2">
+<div class="min-w-0 space-y-1">
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${cm.bg} ${cm.text}">${escapeHtml(child.name)}</span>
+<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">🕒 ${escapeHtml(act.startTime)} – ${escapeHtml(act.endTime)}</span>
+<span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold">⏱️ ${duration}</span>
+</div>
+<h3 class="text-base font-extrabold text-slate-900 ${act.cancelled ? "line-through text-slate-500" : ""}">
+${escapeHtml(act.icon)} ${escapeHtml(act.title)}
+</h3>
+</div>
+<div class="flex items-center gap-1 flex-shrink-0">
+${pin ? `
+<a href="${escapeHtml(getMapsUrl(pin))}" target="_blank" rel="noopener" title="${escapeHtml(pin.name)}"
+class="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition flex items-center gap-1">
+<span>📍</span><span class="hidden sm:inline">Χάρτης</span>
+</a>` : ""}
+${act.cancelled ? `
+<button type="button" data-act-restore="${escapeHtml(act.id)}" title="Επαναφορά δραστηριότητας"
+class="px-2.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold transition">
+↩️ Επαναφορά
+</button>
+` : `
+<button type="button" data-act-cancel="${escapeHtml(act.id)}" title="Ακύρωση για αυτή την εβδομάδα"
+class="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition">🌧️</button>
+`}
+<button type="button" data-act-edit="${escapeHtml(act.id)}" title="Επεξεργασία"
+class="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition">✏️</button>
+<button type="button" data-act-delete="${escapeHtml(act.id)}" title="Διαγραφή"
+class="p-1.5 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-600 text-xs font-bold transition">🗑️</button>
+</div>
+</div>
+${act.cancelled ? `
+<div class="rounded-2xl bg-slate-100 border border-slate-200 px-3 py-2.5 text-xs font-bold text-slate-600 flex items-center justify-between">
+<span>🌧️ Ακυρώθηκε για αυτή την εβδομάδα${act.cancelReason ? ` — ${escapeHtml(act.cancelReason)}` : ""}</span>
+</div>
+` : `
+${pin ? `<p class="text-xs font-semibold text-slate-500 -mt-1">📍 ${escapeHtml(pin.name)}</p>` : ""}
+${noteBanner}
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+${renderLegBlock(act, "dropoff", conflicts)}
+${renderLegBlock(act, "pickup", conflicts)}
+</div>
+`}
+</div>
+</article>
+`;
+}).join("");
+return `
+<div class="space-y-3">
+<div class="flex items-center gap-2 px-1">
+<h2 class="text-sm font-black uppercase tracking-wider ${isToday ? "text-blue-700" : "text-slate-500"}">
+${day.name}
+</h2>
+${isToday ? `<span class="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold">ΣΗΜΕΡΑ</span>` : ""}
+<div class="flex-1 h-px bg-slate-200/80"></div>
+</div>
+<div class="space-y-3">${cardsHtml}</div>
+</div>
+`;
+}).join("");
+}
+function renderNotificationsBadge() {
+const badge = document.getElementById("notif-badge");
+const list = state.notifications || [];
+let unreadCount = 0;
+for (const n of list) {
+if (lastSeenNotifId && n.id === lastSeenNotifId) break;
+if (n.by !== currentRole) unreadCount++;
+}
+if (unreadCount > 0) {
+badge.textContent = unreadCount > 9 ? "9+" : String(unreadCount);
+badge.classList.remove("hidden");
+} else {
+badge.classList.add("hidden");
+}
+}
+function renderAll() {
+renderRoleSwitch();
+updatePushPill();
+renderNextTripWidget();
+renderSummaryStrip();
+renderFilters();
+renderSchedule();
+renderNotificationsBadge();
+}
+// =========================================================
+// 9. ΕΝΕΡΓΕΙΕΣ ΠΗΓΑΙΝΕ / ΕΛΑ (LEG ACTIONS)
+// =========================================================
+function handleLegAction(actId, legKey, action) {
+const act = state.activities.find(a => a.id === actId);
+if (!act) return;
+const leg = act[legKey];
+const child = getChild(act.childId);
+const legLabel = legKey === "dropoff" ? "Πήγαινε" : "Έλα";
+const timeStr = legKey === "dropoff" ? act.startTime : act.endTime;
+const recipient = otherRole(currentRole);
+if (action === "claim") {
+const conflict = checkConflictForCandidate(actId, legKey, currentRole);
+if (conflict) {
+showToast(`⚠️ Προσοχή: Έχεις ήδη ${conflict.legLabel} (${conflict.title}) στις ${conflict.time}!`, "warning");
+}
+leg.status = "confirmed";
+leg.assignee = currentRole;
+leg.otherName = "";
+leg.assignedBy = currentRole;
+leg.updatedAt = nowTimeStr();
+leg.completed = false;
+leg.completedAt = null;
+const msg = `${roleEmoji(currentRole)} Ο/Η ${roleLabel(currentRole)} ανέλαβε: ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
+saveToCloud(msg, {
+targetRole: recipient,
+title: `✅ Ανάληψη: ${act.title} (${child.name})`,
+message: `Ο/Η ${roleLabel(currentRole)} ανέλαβε το ${legLabel} στις ${timeStr}.`,
+priority: 3,
+tags: ["white_check_mark"]
+});
+showToast(`Ανέλαβες το ${legLabel} (${act.title})!`, "success");
+} else if (action === "swap") {
+leg.status = "swap";
+leg.assignee = currentRole;
+leg.updatedAt = nowTimeStr();
+const msg = `🔄 Ο/Η ${roleLabel(currentRole)} ζητά αλλαγή: ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
+saveToCloud(msg, {
+targetRole: recipient,
+title: `🔄 Αίτημα Αλλαγής! ${act.title}`,
+message: `Ο/Η ${roleLabel(currentRole)} δεν προλαβαίνει το ${legLabel} (${child.name}) στις ${timeStr}. Μπορείς εσύ;`,
+priority: 5,
+tags: ["rotating_light"]
+});
+showToast("Στάλθηκε αίτημα αλλαγής!", "warning");
+} else if (action === "cancel-swap") {
+leg.status = "confirmed";
+leg.updatedAt = nowTimeStr();
+const msg = `${roleEmoji(currentRole)} Ο/Η ${roleLabel(currentRole)} τελικά προλαβαίνει: ${legLabel} • ${act.title} (${timeStr})`;
+saveToCloud(msg, {
+targetRole: recipient,
+title: `✅ Ακυρώθηκε το αίτημα αλλαγής`,
+message: `Ο/Η ${roleLabel(currentRole)} θα κάνει κανονικά το ${legLabel} (${act.title} στις ${timeStr}).`,
+priority: 3,
+tags: ["ok_hand"]
+});
+} else if (action === "complete") {
+leg.completed = true;
+leg.completedAt = nowTimeStr();
+const verb = legKey === "dropoff" ? "έφτασε" : "παραλήφθηκε";
+const msg = `✅ ${child.name} ${verb}! (${act.title} • ${legLabel})`;
+saveToCloud(msg, {
+targetRole: recipient,
+title: `✅ ${child.name} ${verb}!`,
+message: `${act.title} (${legLabel} στις ${timeStr}) ολοκληρώθηκε στις ${leg.completedAt}.`,
+priority: 3,
+tags: ["tada"]
+});
+showToast(`${child.name} ${verb}!`, "success");
+} else if (action === "undo-complete") {
+leg.completed = false;
+leg.completedAt = null;
+saveToCloud();
+} else if (action === "other") {
+activeOtherTarget = { actId, legKey };
+document.getElementById("other-modal-subtitle").textContent = `${act.icon} ${act.title} (${child.name}) — ${legLabel} στις ${timeStr}`;
+document.getElementById("other-custom-name").value = leg.otherName || "";
+openModal("other-modal");
+} else if (action === "reset-leg") {
+act[legKey] = createEmptyLeg();
+saveToCloud();
+showToast("Επαναφορά σε «Εκκρεμεί»", "info");
+}
+}
+// =========================================================
+// 10. MODALS HELPERS
+// =========================================================
+function openModal(id) {
+document.getElementById(id).classList.remove("hidden");
+}
+function closeModal(id) {
+document.getElementById(id).classList.add("hidden");
+}
+function closeAllModals() {
+document.querySelectorAll("[data-modal-backdrop]").forEach(m => m.classList.add("hidden"));
+}
+function openActivityModal(editActId = null) {
+const form = document.getElementById("activity-form");
+form.reset();
+const childSel = document.getElementById("act-child");
+childSel.innerHTML = state.children.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("");
+const daySel = document.getElementById("act-day");
+daySel.innerHTML = DAYS.map(d => `<option value="${d.id}">${d.name}</option>`).join("");
+const pinSel = document.getElementById("act-pin-select");
+pinSel.innerHTML = [
+`<option value="">— Χωρίς τοποθεσία —</option>`,
+...state.pins.map(p => `<option value="${escapeHtml(p.id)}">📍 ${escapeHtml(p.name)}</option>`),
+`<option value="__new__">🔍 Αναζήτηση νέας τοποθεσίας στο Google Maps...</option>`
+].join("");
+document.getElementById("custom-pin-box").classList.add("hidden");
+document.getElementById("custom-pin-query").value = "";
+document.getElementById("custom-pin-url").value = "";
+document.getElementById("custom-pin-save").checked = true;
+if (editActId) {
+const act = state.activities.find(a => a.id === editActId);
+if (!act) return;
+document.getElementById("activity-modal-title").textContent = "✏️ Επεξεργασία Δραστηριότητας";
+document.getElementById("act-id").value = act.id;
+childSel.value = act.childId;
+daySel.value = String(act.day);
+document.getElementById("act-title").value = act.title;
+const iconSel = document.getElementById("act-icon");
+const hasIconOption = Array.from(iconSel.options).some(o => o.value === act.icon);
+iconSel.value = hasIconOption ? act.icon : "📌";
+document.getElementById("act-start").value = act.startTime;
+document.getElementById("act-end").value = act.endTime;
+if (act.pinId && state.pins.some(p => p.id === act.pinId)) {
+pinSel.value = act.pinId;
+} else if (act.customPin) {
+pinSel.value = "__new__";
+document.getElementById("custom-pin-box").classList.remove("hidden");
+document.getElementById("custom-pin-query").value = act.customPin.name || act.customPin.query || "";
+document.getElementById("custom-pin-url").value = act.customPin.url || "";
+document.getElementById("custom-pin-save").checked = false;
+} else {
+pinSel.value = "";
+}
+document.getElementById("act-note").value = act.note || "";
+} else {
+document.getElementById("activity-modal-title").textContent = "+ Νέα Δραστηριότητα";
+document.getElementById("act-id").value = "";
+daySel.value = String(new Date().getDay());
+document.getElementById("act-start").value = "17:00";
+document.getElementById("act-end").value = "18:00";
+}
+updateDurationPreview();
+openModal("activity-modal");
+}
+function updateDurationPreview() {
+const s = document.getElementById("act-start").value;
+const e = document.getElementById("act-end").value;
+const badge = document.getElementById("act-duration-preview");
+const diff = timeToMinutes(e) - timeToMinutes(s);
+if (diff <= 0) {
+badge.className = "text-xs font-extrabold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full";
+badge.textContent = "⚠️ Λάθος ώρα λήξης";
+} else {
+badge.className = "text-xs font-extrabold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full";
+badge.textContent = `⏱️ ${formatDuration(s, e)}`;
+}
+}
+// =========================================================
+// 11. ΡΥΘΜΙΣΕΙΣ (ΠΑΙΔΙΑ / ΠΙΝΕΖΕΣ / NTFY)
+// =========================================================
+function switchSettingsTab(tabName) {
+["children", "pins", "push"].forEach(t => {
+document.getElementById(`settings-panel-${t}`).classList.toggle("hidden", t !== tabName);
+});
+document.querySelectorAll(".settings-tab-btn").forEach(btn => {
+const active = btn.dataset.settingsTab === tabName;
+btn.className = `settings-tab-btn py-2 px-2 rounded-xl transition ${active ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`;
+});
+}
+function renderSettingsPanels() {
+document.getElementById("children-settings-list").innerHTML = state.children.map((c, idx) => `
+<div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2.5">
+<label class="block text-xs font-bold text-slate-600">Όνομα Παιδιού ${idx + 1}</label>
+<input type="text" data-child-name="${escapeHtml(c.id)}" value="${escapeHtml(c.name)}"
+class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+<div class="flex items-center gap-2 flex-wrap">
+${COLOR_PALETTE.map(col => `
+<button type="button" data-child-color-pick="${escapeHtml(c.id)}" data-color="${col.id}"
+class="w-7 h-7 rounded-full transition ${c.color === col.id ? "ring-2 ring-offset-2 ring-slate-900 scale-110" : "opacity-75 hover:opacity-100"}"
+style="background-color:${col.hex}" title="${col.label}"></button>
+`).join("")}
+</div>
+</div>
+`).join("");
+document.getElementById("pins-settings-list").innerHTML = state.pins.length === 0
+? `<p class="text-xs text-slate-500 text-center py-4">Δεν υπάρχουν αποθηκευμένες πινέζες.</p>`
+: state.pins.map(p => `
+<div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl p-2.5">
+<div class="min-w-0">
+<p class="text-xs font-extrabold text-slate-800 truncate">📍 ${escapeHtml(p.name)}</p>
+<p class="text-[11px] text-slate-500 truncate">${escapeHtml(p.url || p.query)}</p>
+</div>
+<div class="flex items-center gap-1 flex-shrink-0">
+<a href="${escapeHtml(getMapsUrl(p))}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">Άνοιγμα</a>
+<button type="button" data-delete-pin="${escapeHtml(p.id)}" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">🗑️</button>
+</div>
+</div>
+`).join("");
+const ps = state.pushSettings || { enabled: false, familyCode: generateFamilyCode() };
+document.getElementById("push-enabled-toggle").checked = Boolean(ps.enabled);
+document.getElementById("push-family-code").value = ps.familyCode || generateFamilyCode();
+refreshTopicDisplays();
+}
+function refreshTopicDisplays() {
+const code = (document.getElementById("push-family-code").value || "").trim().replace(/[^a-zA-Z0-9_-]/g, "");
+document.getElementById("topic-dad-display").textContent = code ? `${code}-dad` : "—";
+document.getElementById("topic-mom-display").textContent = code ? `${code}-mom` : "—";
+}
+// =========================================================
+// 12. EVENT LISTENERS
+// =========================================================
+document.getElementById("role-dad").addEventListener("click", () => {
+currentRole = "dad";
+localStorage.setItem("family_schedule_role", "dad");
+renderAll();
+});
+document.getElementById("role-mom").addEventListener("click", () => {
+currentRole = "mom";
+localStorage.setItem("family_schedule_role", "mom");
+renderAll();
+});
+document.getElementById("sync-status-pill").addEventListener("click", () => {
+if (isCloudConnected) {
+showToast("🟢 Ζωντανός συγχρονισμός με Firebase ενεργός!", "success");
+} else {
+showToast("🟡 Γίνεται προσπάθεια σύνδεσης με το cloud...", "warning");
+}
+});
+document.getElementById("push-status-pill").addEventListener("click", () => {
+renderSettingsPanels();
+switchSettingsTab("push");
+openModal("settings-modal");
+});
+document.getElementById("btn-open-settings").addEventListener("click", () => {
+renderSettingsPanels();
+switchSettingsTab("children");
+openModal("settings-modal");
+});
+document.getElementById("btn-open-notifications").addEventListener("click", () => {
+if (state.notifications.length > 0) {
+lastSeenNotifId = state.notifications[0].id;
+localStorage.setItem("family_schedule_last_seen_notif", lastSeenNotifId);
+renderNotificationsBadge();
+}
+const list = document.getElementById("notifications-list");
+list.innerHTML = state.notifications.length === 0
+? `<p class="text-xs text-slate-500 text-center py-8">Δεν υπάρχουν ακόμα ειδοποιήσεις.</p>`
+: state.notifications.map(n => `
+<div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 space-y-1">
+<p class="text-xs font-bold text-slate-800">${escapeHtml(n.text)}</p>
+<p class="text-[10px] font-semibold text-slate-400">🕒 ${escapeHtml(n.time || "")}</p>
+</div>
+`).join("");
+openModal("notifications-modal");
+});
+document.getElementById("btn-clear-notifs").addEventListener("click", () => {
+state.notifications = [];
+lastSeenNotifId = null;
+localStorage.removeItem("family_schedule_last_seen_notif");
+saveToCloud();
+closeModal("notifications-modal");
+});
+document.getElementById("btn-new-week").addEventListener("click", () => openModal("new-week-modal"));
+document.getElementById("btn-confirm-new-week").addEventListener("click", () => {
+const rComp = document.getElementById("nw-reset-completed").checked;
+const rCanc = document.getElementById("nw-reset-cancelled").checked;
+const rAss = document.getElementById("nw-reset-assignments").checked;
+const rNotes = document.getElementById("nw-reset-notes").checked;
+state.activities.forEach(act => {
+if (rCanc) { act.cancelled = false; act.cancelReason = ""; }
+if (rNotes) { act.note = ""; }
+["dropoff", "pickup"].forEach(k => {
+if (rAss) {
+act[k] = createEmptyLeg();
+} else if (rComp) {
+act[k].completed = false;
+act[k].completedAt = null;
+}
+});
+});
+saveToCloud(`🔄 Ο/Η ${roleLabel(currentRole)} ετοίμασε το πρόγραμμα για τη Νέα Εβδομάδα`);
+closeModal("new-week-modal");
+showToast("Το πρόγραμμα επαναφέρθηκε για τη νέα εβδομάδα!", "success");
+});
+document.getElementById("btn-add-activity").addEventListener("click", () => openActivityModal(null));
+document.getElementById("act-start").addEventListener("input", updateDurationPreview);
+document.getElementById("act-end").addEventListener("input", updateDurationPreview);
+document.getElementById("act-pin-select").addEventListener("change", (e) => {
+document.getElementById("custom-pin-box").classList.toggle("hidden", e.target.value !== "__new__");
+});
+document.getElementById("btn-search-gmaps").addEventListener("click", () => {
+const q = document.getElementById("custom-pin-query").value.trim();
+const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q || "Αθήνα")}`;
+window.open(url, "_blank", "noopener");
+});
+document.getElementById("activity-form").addEventListener("submit", (e) => {
+e.preventDefault();
+const id = document.getElementById("act-id").value;
+const childId = document.getElementById("act-child").value;
+const day = Number(document.getElementById("act-day").value);
+const title = document.getElementById("act-title").value.trim();
+const icon = document.getElementById("act-icon").value;
+const startTime = document.getElementById("act-start").value;
+const endTime = document.getElementById("act-end").value;
+const note = document.getElementById("act-note").value.trim();
+if (!title) {
+showToast("Συμπλήρωσε το όνομα της δραστηριότητας!", "warning");
+return;
+}
+if (timeToMinutes(endTime) <= timeToMinutes(startTime)) {
+showToast("Η ώρα λήξης πρέπει να είναι μετά την ώρα έναρξης!", "warning");
+return;
+}
+let pinId = document.getElementById("act-pin-select").value;
+let customPin = null;
+if (pinId === "__new__") {
+const q = document.getElementById("custom-pin-query").value.trim();
+const url = document.getElementById("custom-pin-url").value.trim();
+const shouldSave = document.getElementById("custom-pin-save").checked;
+if (q || url) {
+const newPin = { id: "p_" + Date.now(), name: q || "Νέα Τοποθεσία", query: q || title, url };
+if (shouldSave) {
+state.pins.push(newPin);
+pinId = newPin.id;
+} else {
+pinId = "";
+customPin = { name: newPin.name, query: newPin.query, url: newPin.url };
+}
+} else {
+pinId = "";
+}
+}
+if (id) {
+const idx = state.activities.findIndex(a => a.id === id);
+if (idx !== -1) {
+state.activities[idx] = { ...state.activities[idx], childId, day, title, icon, startTime, endTime, pinId, customPin, note };
+}
+saveToCloud(`✏️ Ο/Η ${roleLabel(currentRole)} ενημέρωσε τη δραστηριότητα: ${title}`);
+} else {
+state.activities.push({
+id: "a_" + Date.now(),
+childId, day, title, icon, startTime, endTime, pinId, customPin, note,
+cancelled: false, cancelReason: "",
+dropoff: createEmptyLeg(),
+pickup: createEmptyLeg()
+});
+saveToCloud(`➕ Ο/Η ${roleLabel(currentRole)} πρόσθεσε νέα δραστηριότητα: ${title}`);
+}
+closeModal("activity-modal");
+showToast("Η δραστηριότητα αποθηκεύτηκε!", "success");
+});
+// Global delegated clicks
+document.addEventListener("click", (e) => {
+if (e.target.dataset && e.target.dataset.modalBackdrop) {
+closeModal(e.target.dataset.modalBackdrop);
+return;
+}
+const closeBtn = e.target.closest("[data-close-modal]");
+if (closeBtn) { closeModal(closeBtn.dataset.closeModal); return; }
+const quickStatus = e.target.closest("[data-quick-status]");
+if (quickStatus) {
+const s = quickStatus.dataset.quickStatus;
+filters.status = filters.status === s ? "all" : s;
+renderAll();
+return;
+}
+const fChild = e.target.closest("[data-filter-child]");
+if (fChild) { filters.childId = fChild.dataset.filterChild; renderAll(); return; }
+const fStatus = e.target.closest("[data-filter-status]");
+if (fStatus) { filters.status = fStatus.dataset.filterStatus; renderAll(); return; }
+const fDay = e.target.closest("[data-filter-day]");
+if (fDay) { filters.day = fDay.dataset.filterDay; renderAll(); return; }
+const legBtn = e.target.closest("[data-leg-action]");
+if (legBtn) {
+handleLegAction(legBtn.dataset.actId, legBtn.dataset.leg, legBtn.dataset.legAction);
+return;
+}
+const editBtn = e.target.closest("[data-act-edit]");
+if (editBtn) { openActivityModal(editBtn.dataset.actEdit); return; }
+const delBtn = e.target.closest("[data-act-delete]");
+if (delBtn) {
+const act = state.activities.find(a => a.id === delBtn.dataset.actDelete);
+if (!act) return;
+activeDeleteTarget = act.id;
+document.getElementById("delete-modal-text").textContent = `Θέλεις σίγουρα να διαγράψεις τη δραστηριότητα «${act.title}»;`;
+openModal("delete-modal");
+return;
+}
+const cancelBtn = e.target.closest("[data-act-cancel]");
+if (cancelBtn) {
+const act = state.activities.find(a => a.id === cancelBtn.dataset.actCancel);
+if (!act) return;
+activeCancelTarget = act.id;
+document.getElementById("cancel-modal-subtitle").textContent = `${act.icon} ${act.title} (${act.startTime} – ${act.endTime})`;
+document.getElementById("cancel-custom-reason").value = "";
+openModal("cancel-modal");
+return;
+}
+const restoreBtn = e.target.closest("[data-act-restore]");
+if (restoreBtn) {
+const act = state.activities.find(a => a.id === restoreBtn.dataset.actRestore);
+if (!act) return;
+act.cancelled = false;
+act.cancelReason = "";
+saveToCloud(`↩️ Επαναφορά δραστηριότητας: ${act.title}`);
+return;
+}
+const otherPreset = e.target.closest("[data-other-preset]");
+if (otherPreset) {
+document.getElementById("other-custom-name").value = otherPreset.dataset.otherPreset;
+return;
+}
+const cancelPreset = e.target.closest("[data-cancel-reason]");
+if (cancelPreset) {
+document.getElementById("cancel-custom-reason").value = cancelPreset.dataset.cancelReason;
+return;
+}
+const tabBtn = e.target.closest("[data-settings-tab]");
+if (tabBtn) { switchSettingsTab(tabBtn.dataset.settingsTab); return; }
+const colPick = e.target.closest("[data-child-color-pick]");
+if (colPick) {
+document.querySelectorAll("[data-child-name]").forEach(inp => {
+const ch = state.children.find(item => item.id === inp.dataset.childName);
+if (ch && inp.value.trim()) ch.name = inp.value.trim();
+});
+const c = state.children.find(ch => ch.id === colPick.dataset.childColorPick);
+if (c) { c.color = colPick.dataset.color; renderSettingsPanels(); }
+return;
+}
+const delPin = e.target.closest("[data-delete-pin]");
+if (delPin) {
+state.pins = state.pins.filter(p => p.id !== delPin.dataset.deletePin);
+saveToCloud();
+renderSettingsPanels();
+return;
+}
+});
+// Escape key closes open modals
+document.addEventListener("keydown", (e) => {
+if (e.key === "Escape") closeAllModals();
+});
+// Refresh countdown & "ΣΗΜΕΡΑ" when returning to the app on mobile
+document.addEventListener("visibilitychange", () => {
+if (!document.hidden) renderAll();
+});
+// Confirm Other Assignment
+document.getElementById("btn-confirm-other").addEventListener("click", () => {
+if (!activeOtherTarget) return;
+const name = document.getElementById("other-custom-name").value.trim() || "Παππούς / Γιαγιά";
+const act = state.activities.find(a => a.id === activeOtherTarget.actId);
+if (!act) return;
+const leg = act[activeOtherTarget.legKey];
+const legLabel = activeOtherTarget.legKey === "dropoff" ? "Πήγαινε" : "Έλα";
+const timeStr = activeOtherTarget.legKey === "dropoff" ? act.startTime : act.endTime;
+const child = getChild(act.childId);
+leg.status = "other";
+leg.assignee = null;
+leg.otherName = name;
+leg.assignedBy = currentRole;
+leg.updatedAt = nowTimeStr();
+leg.completed = false;
+leg.completedAt = null;
+const msg = `👴 ${name} θα κάνει το ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
+saveToCloud(msg, {
+targetRole: otherRole(currentRole),
+title: `👴 Ανάθεση σε ${name}`,
+message: `${act.title} (${child.name}) — ${legLabel} στις ${timeStr} (καταχωρήθηκε από ${roleLabel(currentRole)}).`,
+priority: 3,
+tags: ["family"]
+});
+closeModal("other-modal");
+showToast(`Ανατέθηκε σε: ${name}`, "success");
+});
+// Confirm Weekly Cancel
+document.getElementById("btn-confirm-cancel").addEventListener("click", () => {
+if (!activeCancelTarget) return;
+const act = state.activities.find(a => a.id === activeCancelTarget);
+if (!act) return;
+const reason = document.getElementById("cancel-custom-reason").value.trim();
+act.cancelled = true;
+act.cancelReason = reason;
+const child = getChild(act.childId);
+const msg = `🌧️ Ακυρώθηκε για αυτή την εβδομάδα: ${act.title} (${child.name})${reason ? ` — ${reason}` : ""}`;
+saveToCloud(msg, {
+targetRole: otherRole(currentRole),
+title: `🌧️ Ακύρωση: ${act.title}`,
+message: `Ακυρώθηκε για αυτή την εβδομάδα (${child.name})${reason ? ` • Λόγος: ${reason}` : ""}.`,
+priority: 4,
+tags: ["cloud_with_rain"]
+});
+closeModal("cancel-modal");
+});
+// Confirm Delete
+document.getElementById("btn-confirm-delete").addEventListener("click", () => {
+if (!activeDeleteTarget) return;
+const act = state.activities.find(a => a.id === activeDeleteTarget);
+state.activities = state.activities.filter(a => a.id !== activeDeleteTarget);
+saveToCloud(act ? `🗑️ Διαγράφηκε: ${act.title}` : null);
+closeModal("delete-modal");
+showToast("Η δραστηριότητα διαγράφηκε", "info");
+});
+// Settings: Save Children
+document.getElementById("btn-save-children").addEventListener("click", () => {
+document.querySelectorAll("[data-child-name]").forEach(inp => {
+const c = state.children.find(ch => ch.id === inp.dataset.childName);
+if (c && inp.value.trim()) c.name = inp.value.trim();
+});
+saveToCloud();
+showToast("Τα στοιχεία των παιδιών αποθηκεύτηκαν!", "success");
+});
+// Settings: Load Full 7-Day Demo Schedule
+document.getElementById("btn-load-demo-week").addEventListener("click", () => {
+if (!window.confirm("Αυτό θα αντικαταστήσει τις τρέχουσες δραστηριότητες με το δοκιμαστικό πρόγραμμα 7 ημερών. Συνέχεια;")) {
+return;
+}
+const c1Id = state.children[0]?.id || "c1";
+const c2Id = state.children[1]?.id || c1Id;
+DEFAULT_STATE.pins.forEach(dp => {
+if (!state.pins.some(p => p.id === dp.id)) state.pins.push(structuredClone(dp));
+});
+state.activities = buildDemoActivities(c1Id, c2Id);
+filters = { childId: "all", status: "all", day: "all" };
+saveToCloud(`🧪 Φορτώθηκε δοκιμαστικό πρόγραμμα για όλη την εβδομάδα (Δευ–Κυρ)`);
+closeModal("settings-modal");
+showToast("Φορτώθηκαν 13 δοκιμαστικές δραστηριότητες (Δευτέρα–Κυριακή)!", "success");
+});
+// Settings: Add Pin
+document.getElementById("btn-add-pin").addEventListener("click", () => {
+const name = document.getElementById("new-pin-name").value.trim();
+const raw = document.getElementById("new-pin-query").value.trim();
+if (!name) { showToast("Γράψε ένα όνομα για την πινέζα", "warning"); return; }
+const isUrl = raw.startsWith("http");
+state.pins.push({
+id: "p_" + Date.now(),
+name,
+query: isUrl ? name : (raw || name),
+url: isUrl ? raw : ""
+});
+document.getElementById("new-pin-name").value = "";
+document.getElementById("new-pin-query").value = "";
+saveToCloud();
+renderSettingsPanels();
+showToast("Η πινέζα προστέθηκε!", "success");
+});
+// Settings: Push (ntfy)
+document.getElementById("push-enabled-toggle").addEventListener("change", (e) => {
+const code = document.getElementById("push-family-code").value.trim().replace(/[^a-zA-Z0-9_-]/g, "") || "family-84sz-ag43";
+state.pushSettings = { enabled: e.target.checked, familyCode: code };
+saveToCloud();
+});
+document.getElementById("push-family-code").addEventListener("input", refreshTopicDisplays);
+document.getElementById("btn-regen-code").addEventListener("click", () => {
+document.getElementById("push-family-code").value = generateFamilyCode();
+refreshTopicDisplays();
+});
+function copyText(txt) {
+if (!txt || txt === "—") return;
+if (navigator.clipboard?.writeText) {
+navigator.clipboard.writeText(txt)
+.then(() => showToast(`Αντιγράφηκε: ${txt}`, "success"))
+.catch(() => showToast(`Κάνε αντιγραφή χειροκίνητα: ${txt}`, "info"));
+} else {
+showToast(`Κάνε αντιγραφή χειροκίνητα: ${txt}`, "info");
+}
+}
+document.getElementById("btn-copy-dad-topic").addEventListener("click", () => copyText(document.getElementById("topic-dad-display").textContent));
+document.getElementById("btn-copy-mom-topic").addEventListener("click", () => copyText(document.getElementById("topic-mom-display").textContent));
+document.getElementById("btn-save-push").addEventListener("click", () => {
+const enabled = document.getElementById("push-enabled-toggle").checked;
+const code = document.getElementById("push-family-code").value.trim().replace(/[^a-zA-Z0-9_-]/g, "") || generateFamilyCode();
+state.pushSettings = { enabled, familyCode: code };
+saveToCloud();
+showToast("Οι ρυθμίσεις ειδοποιήσεων αποθηκεύτηκαν!", "success");
+});
+async function testPush(role) {
+const code = document.getElementById("push-family-code").value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+if (!code) { showToast("Συμπλήρωσε πρώτα τον κωδικό οικογένειας", "warning"); return; }
+state.pushSettings = { enabled: true, familyCode: code };
+document.getElementById("push-enabled-toggle").checked = true;
+await saveToCloud();
+const ok = await sendNtfyPush(
+role,
+"🔔 Δοκιμή Οικογενειακού Προγράμματος",
+`Οι ειδοποιήσεις στο κινητό του/της ${roleLabel(role)} λειτουργούν κανονικά!`,
+3,
+["bell"]
+);
+showToast(ok ? `Η δοκιμή στάλθηκε στο κινητό (${roleLabel(role)})!` : "Αποτυχία αποστολής δοκιμής", ok ? "success" : "danger");
+}
+document.getElementById("btn-test-dad-push").addEventListener("click", () => testPush("dad"));
+document.getElementById("btn-test-mom-push").addEventListener("click", () => testPush("mom"));
+// =========================================================
+// 13. ΕΚΚΙΝΗΣΗ
+// =========================================================
+renderAll();
+initRealtimeSync();
+setInterval(renderNextTripWidget, 60000);
+</script>
+</body>
+</html>
