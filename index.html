@@ -156,9 +156,9 @@
   <!-- TOAST CONTAINER -->
   <div id="toast-container" style="top: max(1rem, env(safe-area-inset-top));" class="fixed inset-x-0 z-50 px-4 flex flex-col items-center gap-2 pointer-events-none"></div>
 
-  <!-- HEADER & ΕΝΑΛΛΑΓΗ ΡΟΛΟΥ -->
+  <!-- HEADER, ΕΝΑΛΛΑΓΗ ΡΟΛΟΥ & ΣΤΑΘΕΡΟΠΟΙΗΜΕΝΟ BANNER ΕΠΟΜΕΝΗΣ ΜΕΤΑΚΙΝΗΣΗΣ -->
   <header class="sticky top-0 z-30 bg-[#ebe1d2]/95 backdrop-blur-md border-b border-[#d4c3ac] shadow-sm">
-    <div class="max-w-3xl mx-auto px-4 py-3 space-y-3">
+    <div class="max-w-3xl mx-auto px-4 py-2 space-y-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
           <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-[#221a16] truncate">
@@ -184,7 +184,7 @@
           </button>
 
           <button id="btn-open-notifications" type="button" aria-label="Ειδοποιήσεις" title="Ιστορικό Ειδοποιήσεων"
-            class="relative p-2.5 rounded-xl bg-[#dfd2bf] hover:bg-[#d2c1a9] active:scale-95 text-[#221a16] border border-[#cbb89e] transition">
+            class="relative p-2 rounded-xl bg-[#dfd2bf] hover:bg-[#d2c1a9] active:scale-95 text-[#221a16] border border-[#cbb89e] transition">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
             </svg>
@@ -192,7 +192,7 @@
           </button>
 
           <button id="btn-open-settings" type="button" aria-label="Ρυθμίσεις" title="Ρυθμίσεις"
-            class="p-2.5 rounded-xl bg-[#dfd2bf] hover:bg-[#d2c1a9] active:scale-95 text-[#221a16] border border-[#cbb89e] transition">
+            class="p-2 rounded-xl bg-[#dfd2bf] hover:bg-[#d2c1a9] active:scale-95 text-[#221a16] border border-[#cbb89e] transition">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -203,23 +203,23 @@
 
       <!-- Εναλλαγή Ρόλου: Μπαμπάς / Μαμά -->
       <div class="bg-[#dfd2bf] p-1 rounded-2xl grid grid-cols-2 gap-1 border border-[#cbb89e]">
-        <button id="role-dad" type="button" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-bold transition-all duration-200">
+        <button id="role-dad" type="button" class="flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-sm font-bold transition-all duration-200">
           <span>👨</span>
           <span>Μπαμπάς</span>
         </button>
-        <button id="role-mom" type="button" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-bold transition-all duration-200">
+        <button id="role-mom" type="button" class="flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-sm font-bold transition-all duration-200">
           <span>👩</span>
           <span>Μαμά</span>
         </button>
       </div>
+
+      <!-- Λεπτό Σταθεροποιημένο Banner Επόμενης Μετακίνησης -->
+      <div id="next-trip-widget" class="hidden"></div>
     </div>
   </header>
 
   <!-- ΚΥΡΙΩΣ ΠΕΡΙΕΧΟΜΕΝΟ -->
-  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
-    <!-- Κάρτα Επόμενης Μετακίνησης -->
-    <section id="next-trip-widget"></section>
-
+  <main class="max-w-3xl mx-auto px-4 pt-3.5 space-y-4">
     <!-- Σύνοψη Μετακινήσεων -->
     <section id="summary-strip" class="grid grid-cols-3 gap-2.5"></section>
 
@@ -898,6 +898,9 @@
       if (extractedQueryUrl) return extractedQueryUrl;
       return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pin.query || pin.name)}`;
     }
+    function normalizeText(str) {
+      return String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    }
     function escapeHtml(str) {
       return String(str || "")
         .replace(/&/g, "&amp;")
@@ -1196,11 +1199,11 @@
       const momBtn = document.getElementById("role-mom");
 
       if (currentRole === "dad") {
-        dadBtn.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-extrabold bg-[#1e4e68] text-[#fffaf2] shadow-sm transition-all duration-200";
-        momBtn.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-bold text-[#5c4a3e] hover:text-[#221a16] transition-all duration-200";
+        dadBtn.className = "flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-sm font-extrabold bg-[#1e4e68] text-[#fffaf2] shadow-sm transition-all duration-200";
+        momBtn.className = "flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-sm font-bold text-[#5c4a3e] hover:text-[#221a16] transition-all duration-200";
       } else {
-        momBtn.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-extrabold bg-[#9f2f4b] text-[#fffaf2] shadow-sm transition-all duration-200";
-        dadBtn.className = "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-bold text-[#5c4a3e] hover:text-[#221a16] transition-all duration-200";
+        momBtn.className = "flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-sm font-extrabold bg-[#9f2f4b] text-[#fffaf2] shadow-sm transition-all duration-200";
+        dadBtn.className = "flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-sm font-bold text-[#5c4a3e] hover:text-[#221a16] transition-all duration-200";
       }
     }
 
@@ -1255,12 +1258,15 @@
 
       if (!best) {
         container.innerHTML = "";
+        container.classList.add("hidden");
         return;
       }
 
+      container.classList.remove("hidden");
+
       const child = getChild(best.act.childId);
       const dayObj = DAYS.find(d => d.id === best.act.day);
-      const legLabel = best.legKey === "dropoff" ? "🚗 Πήγαινε" : "🏠 Έλα (Παραλαβή)";
+      const legLabel = best.legKey === "dropoff" ? "🚗 Πήγαινε" : "🏠 Έλα";
       const pin = getPinForActivity(best.act);
 
       let countdownText = "";
@@ -1276,42 +1282,37 @@
         countdownText = best.dayDiff === 1 ? "Αύριο" : `${dayObj?.name || ""}`;
       }
 
-      let whoBadge = `<span class="px-2 py-0.5 rounded-full bg-[#f59e0b]/25 text-[#fde68a] border border-[#f59e0b]/45 text-[11px] font-bold">⏳ Εκκρεμεί</span>`;
+      let whoBadge = `<span class="px-1.5 py-0.5 rounded-full bg-[#f59e0b]/25 text-[#fde68a] border border-[#f59e0b]/45 text-[10px] font-bold">⏳ Εκκρεμεί</span>`;
       if (best.leg.status === "confirmed") {
-        whoBadge = `<span class="px-2 py-0.5 rounded-full bg-[#fffaf2]/15 text-[#fffaf2] border border-[#fffaf2]/20 text-[11px] font-bold">${roleEmoji(best.leg.assignee)} ${roleLabel(best.leg.assignee)}</span>`;
+        whoBadge = `<span class="px-1.5 py-0.5 rounded-full bg-[#fffaf2]/15 text-[#fffaf2] border border-[#fffaf2]/20 text-[10px] font-bold">${roleEmoji(best.leg.assignee)} ${roleLabel(best.leg.assignee)}</span>`;
       } else if (best.leg.status === "swap") {
-        whoBadge = `<span class="px-2 py-0.5 rounded-full bg-[#c23225] text-[#fffaf2] text-[11px] font-bold">🔄 Ζητά αλλαγή (${roleLabel(best.leg.assignee)})</span>`;
+        whoBadge = `<span class="px-1.5 py-0.5 rounded-full bg-[#c23225] text-[#fffaf2] text-[10px] font-bold">🔄 Αλλαγή (${roleLabel(best.leg.assignee)})</span>`;
       } else if (best.leg.status === "other") {
-        whoBadge = `<span class="px-2 py-0.5 rounded-full bg-[#2f6f4e]/45 text-[#d6f5e3] border border-[#5fa880]/40 text-[11px] font-bold">👴 ${escapeHtml(best.leg.otherName)}</span>`;
+        whoBadge = `<span class="px-1.5 py-0.5 rounded-full bg-[#2f6f4e]/45 text-[#d6f5e3] border border-[#5fa880]/40 text-[10px] font-bold">👴 ${escapeHtml(best.leg.otherName)}</span>`;
       }
 
       container.innerHTML = `
-        <div class="bg-gradient-to-br from-[#2b201a] via-[#3a2a21] to-[#231914] text-[#fffaf2] rounded-3xl p-4 shadow-md border border-[#523d32]">
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#f6b763]">⏳ Επόμενη Μετακίνηση</span>
-            <span class="px-2.5 py-0.5 rounded-full bg-[#c25918]/35 text-[#fde4c4] text-xs font-extrabold border border-[#e39054]/45">${escapeHtml(countdownText)}</span>
-          </div>
-          <div class="flex items-center justify-between gap-3">
-            <div class="min-w-0 space-y-1">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-base font-extrabold truncate">${escapeHtml(best.act.icon)} ${escapeHtml(best.act.title)}</span>
-                <span class="text-xs font-bold text-[#dfd0be]">• ${escapeHtml(child.name)}</span>
-              </div>
-              <div class="flex items-center gap-2 flex-wrap text-xs text-[#e8dccb] font-semibold">
-                <span>${dayObj?.short || ""} ${escapeHtml(best.legTime)}</span>
-                <span>•</span>
-                <span>${legLabel}</span>
-                ${whoBadge}
-              </div>
+        <div class="bg-gradient-to-r from-[#2b201a] via-[#3a2a21] to-[#231914] text-[#fffaf2] rounded-2xl px-3 py-1.5 shadow-sm border border-[#523d32] flex items-center justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="px-1.5 py-0.5 rounded-md bg-[#c25918]/40 text-[#fde4c4] text-[10px] font-extrabold border border-[#e39054]/45 flex-shrink-0">⏳ ${escapeHtml(countdownText)}</span>
+              <span class="text-xs font-extrabold truncate">${escapeHtml(best.act.icon)} ${escapeHtml(best.act.title)}</span>
+              <span class="text-[11px] font-bold text-[#dfd0be] flex-shrink-0">• ${escapeHtml(child.name)}</span>
             </div>
-            ${pin ? `
-              <a href="${escapeHtml(getMapsUrl(pin))}" target="_blank" rel="noopener noreferrer"
-                class="flex-shrink-0 px-3 py-2 rounded-2xl bg-[#fffaf2]/15 hover:bg-[#fffaf2]/25 text-[#fffaf2] text-xs font-bold border border-[#fffaf2]/20 transition flex items-center gap-1">
-                <span>📍</span>
-                <span class="hidden sm:inline">Χάρτης</span>
-              </a>
-            ` : ""}
+            <div class="flex items-center gap-1.5 flex-wrap text-[11px] text-[#e8dccb] font-semibold mt-0.5">
+              <span>${dayObj?.short || ""} ${escapeHtml(best.legTime)}</span>
+              <span>•</span>
+              <span>${legLabel}</span>
+              ${whoBadge}
+            </div>
           </div>
+          ${pin ? `
+            <a href="${escapeHtml(getMapsUrl(pin))}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(pin.name)}"
+              class="flex-shrink-0 px-2.5 py-1.5 rounded-xl bg-[#fffaf2]/15 hover:bg-[#fffaf2]/25 text-[#fffaf2] text-xs font-bold border border-[#fffaf2]/20 transition flex items-center gap-1">
+              <span>📍</span>
+              <span class="hidden sm:inline">Χάρτης</span>
+            </a>
+          ` : ""}
         </div>
       `;
     }
@@ -1869,7 +1870,7 @@
       document.getElementById("act-start").value = "08:15";
       document.getElementById("act-end").value = "13:15";
       selectedFormDays = new Set([1, 2, 3, 4, 5]);
-      const schoolPin = state.pins.find(p => p.name.toLowerCase().includes("σχολεί"));
+      const schoolPin = state.pins.find(p => normalizeText(p.name).includes("σχολει"));
       if (schoolPin) {
         document.getElementById("act-pin-select").value = schoolPin.id;
         document.getElementById("custom-pin-box").classList.add("hidden");
