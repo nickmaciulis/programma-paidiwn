@@ -254,26 +254,49 @@
       <form id="activity-form" class="space-y-4">
         <input type="hidden" id="act-id" />
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-[#5c4a3e] mb-1">Παιδί</label>
-            <select id="act-child" required class="w-full rounded-xl border border-[#d4c3ac] bg-[#f4ece0] px-3 py-2.5 text-sm font-semibold text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]"></select>
+        <!-- Γρήγορη επιλογή Σχολείο (μόνο για νέα δραστηριότητα) -->
+        <div id="act-quick-presets" class="flex items-center gap-2 flex-wrap">
+          <button id="btn-preset-school" type="button"
+            class="px-3 py-1.5 rounded-full bg-[#fae8c3] hover:bg-[#f5dca6] border border-[#d9a84e] text-[#6b3900] text-xs font-extrabold transition flex items-center gap-1.5">
+            <span>🏫</span>
+            <span>Γρήγορο: Σχολείο (Δευ–Παρ)</span>
+          </button>
+        </div>
+
+        <!-- Παιδί -->
+        <div>
+          <label class="block text-xs font-bold text-[#5c4a3e] mb-1">Παιδί</label>
+          <select id="act-child" required class="w-full rounded-xl border border-[#d4c3ac] bg-[#f4ece0] px-3 py-2.5 text-sm font-semibold text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]"></select>
+        </div>
+
+        <!-- Ημέρα / Ημέρες (Επαναλαμβανόμενη επιλογή) -->
+        <div class="bg-[#f3eadc] border border-[#d9cab5] rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <label id="act-days-label" class="text-xs font-bold text-[#5c4a3e]">📅 Ημέρες (διάλεξε μία ή περισσότερες)</label>
+            <div id="act-days-quick-btns" class="flex items-center gap-1.5">
+              <button id="btn-days-weekdays" type="button"
+                class="px-2 py-0.5 rounded-lg bg-[#e7dac7] hover:bg-[#d9c8b0] border border-[#cbb89e] text-[11px] font-extrabold text-[#3a2e28] transition">
+                Δευ–Παρ
+              </button>
+              <button id="btn-days-all" type="button"
+                class="px-2 py-0.5 rounded-lg bg-[#e7dac7] hover:bg-[#d9c8b0] border border-[#cbb89e] text-[11px] font-extrabold text-[#3a2e28] transition">
+                Όλες
+              </button>
+            </div>
           </div>
-          <div>
-            <label class="block text-xs font-bold text-[#5c4a3e] mb-1">Ημέρα</label>
-            <select id="act-day" required class="w-full rounded-xl border border-[#d4c3ac] bg-[#f4ece0] px-3 py-2.5 text-sm font-semibold text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]"></select>
-          </div>
+          <div id="act-days-picker" class="grid grid-cols-7 gap-1.5"></div>
         </div>
 
         <div class="grid grid-cols-3 gap-3">
           <div class="col-span-2">
             <label class="block text-xs font-bold text-[#5c4a3e] mb-1">Δραστηριότητα</label>
-            <input id="act-title" type="text" required placeholder="π.χ. Αγγλικά, Ποδόσφαιρο..."
+            <input id="act-title" type="text" required placeholder="π.χ. Σχολείο, Αγγλικά, Ποδόσφαιρο..."
               class="w-full rounded-xl border border-[#d4c3ac] bg-[#f4ece0] px-3 py-2.5 text-sm font-semibold text-[#221a16] placeholder-[#94806e] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]" />
           </div>
           <div>
             <label class="block text-xs font-bold text-[#5c4a3e] mb-1">Εικονίδιο</label>
             <select id="act-icon" class="w-full rounded-xl border border-[#d4c3ac] bg-[#f4ece0] px-3 py-2.5 text-sm font-semibold text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]">
+              <option value="🏫">🏫 Σχολείο</option>
               <option value="🇬🇧">🇬🇧 Αγγλικά</option>
               <option value="🇫🇷">🇫🇷 Γαλλικά</option>
               <option value="⚽">⚽ Ποδόσφαιρο</option>
@@ -519,7 +542,7 @@
         <div id="settings-panel-pins" class="hidden space-y-4">
           <div class="bg-[#f3eadc] border border-[#d9cab5] rounded-2xl p-3 space-y-2.5">
             <p class="text-xs font-extrabold text-[#3a2e28]">+ Νέα Πινέζα Google Maps</p>
-            <input id="new-pin-name" type="text" placeholder="Όνομα (π.χ. Φροντιστήριο Αγγλικών)"
+            <input id="new-pin-name" type="text" placeholder="Όνομα (π.χ. Σχολείο, Φροντιστήριο Αγγλικών)"
               class="w-full rounded-xl border border-[#d4c3ac] bg-[#fffaf2] px-3 py-2 text-sm font-medium text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]" />
             <input id="new-pin-query" type="text" placeholder="Διεύθυνση ή link Google Maps"
               class="w-full rounded-xl border border-[#d4c3ac] bg-[#fffaf2] px-3 py-2 text-sm font-medium text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]" />
@@ -772,6 +795,7 @@
         { id: "c2", name: "Παιδί 2", color: "emerald" }
       ],
       pins: [
+        { id: "p0", name: "Σχολείο", query: "Σχολείο", url: "" },
         { id: "p1", name: "Φροντιστήριο Αγγλικών", query: "Φροντιστήριο Αγγλικών", url: "" },
         { id: "p2", name: "Γήπεδο Ποδοσφαίρου", query: "Γήπεδο Ποδοσφαίρου", url: "" },
         { id: "p3", name: "Σχολή Taekwondo", query: "Σχολή Taekwondo", url: "" },
@@ -810,6 +834,8 @@
     let activeDeleteTarget = null;
     let demoConfirmArmed = false;
     let demoConfirmTimer = null;
+    let selectedFormDays = new Set([1]);
+    let isEditingActivity = false;
 
     // =========================================================
     // 4. ΒΟΗΘΗΤΙΚΕΣ ΣΥΝΑΡΤΗΣΕΙΣ
@@ -1705,15 +1731,23 @@
       }
     }
 
+    function renderFormDaysPicker() {
+      const wrap = document.getElementById("act-days-picker");
+      wrap.innerHTML = DAYS.map((d) => {
+        const selected = selectedFormDays.has(d.id);
+        return `
+          <button type="button" data-pick-day="${d.id}"
+            class="py-2 px-1 rounded-xl text-xs font-extrabold text-center transition active:scale-95 ${selected ? "bg-[#241b16] text-[#fffaf2] shadow-sm border border-[#241b16]" : "bg-[#fffaf2] text-[#5c4a3e] border border-[#d4c3ac] hover:bg-[#ede3d4]"}">
+            ${d.short}
+          </button>
+        `;
+      }).join("");
+    }
+
     function populateActivityFormSelects() {
       const childSel = document.getElementById("act-child");
       childSel.innerHTML = state.children
         .map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`)
-        .join("");
-
-      const daySel = document.getElementById("act-day");
-      daySel.innerHTML = DAYS
-        .map(d => `<option value="${d.id}">${d.name}</option>`)
         .join("");
 
       const pinSel = document.getElementById("act-pin-select");
@@ -1728,6 +1762,10 @@
       populateActivityFormSelects();
       const titleEl = document.getElementById("activity-modal-title");
       const customBox = document.getElementById("custom-pin-box");
+      const quickPresets = document.getElementById("act-quick-presets");
+      const quickDayBtns = document.getElementById("act-days-quick-btns");
+      const daysLabel = document.getElementById("act-days-label");
+
       customBox.classList.add("hidden");
       document.getElementById("custom-pin-query").value = "";
       document.getElementById("custom-pin-url").value = "";
@@ -1736,10 +1774,15 @@
       if (actId) {
         const act = state.activities.find(a => a.id === actId);
         if (!act) return;
+        isEditingActivity = true;
+        selectedFormDays = new Set([act.day]);
+        quickPresets.classList.add("hidden");
+        quickDayBtns.classList.add("hidden");
+        daysLabel.textContent = "📅 Ημέρα";
+
         titleEl.textContent = "✏️ Επεξεργασία Δραστηριότητας";
         document.getElementById("act-id").value = act.id;
         document.getElementById("act-child").value = act.childId;
-        document.getElementById("act-day").value = String(act.day);
         document.getElementById("act-title").value = act.title;
         document.getElementById("act-icon").value = act.icon || "📌";
         document.getElementById("act-start").value = act.startTime;
@@ -1758,21 +1801,72 @@
           document.getElementById("act-pin-select").value = "";
         }
       } else {
+        isEditingActivity = false;
+        selectedFormDays = new Set([filters.day !== "all" ? Number(filters.day) : 1]);
+        quickPresets.classList.remove("hidden");
+        quickDayBtns.classList.remove("hidden");
+        daysLabel.textContent = "📅 Ημέρες (διάλεξε μία ή περισσότερες)";
+
         titleEl.textContent = "➕ Νέα Δραστηριότητα";
         document.getElementById("act-id").value = "";
         document.getElementById("act-title").value = "";
-        document.getElementById("act-icon").value = "🇬🇧";
+        document.getElementById("act-icon").value = "🏫";
         document.getElementById("act-start").value = "17:00";
         document.getElementById("act-end").value = "18:00";
         document.getElementById("act-note").value = "";
         document.getElementById("act-pin-select").value = "";
-        if (filters.day !== "all") document.getElementById("act-day").value = String(filters.day);
         if (filters.childId !== "all") document.getElementById("act-child").value = filters.childId;
       }
 
+      renderFormDaysPicker();
       updateDurationPreview();
       openModal("activity-modal");
     }
+
+    document.getElementById("act-days-picker").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-pick-day]");
+      if (!btn) return;
+      const dayId = Number(btn.dataset.pickDay);
+      if (isEditingActivity) {
+        selectedFormDays = new Set([dayId]);
+      } else {
+        if (selectedFormDays.has(dayId)) {
+          selectedFormDays.delete(dayId);
+        } else {
+          selectedFormDays.add(dayId);
+        }
+      }
+      renderFormDaysPicker();
+    });
+
+    document.getElementById("btn-days-weekdays").addEventListener("click", () => {
+      selectedFormDays = new Set([1, 2, 3, 4, 5]);
+      renderFormDaysPicker();
+    });
+
+    document.getElementById("btn-days-all").addEventListener("click", () => {
+      if (selectedFormDays.size === 7) {
+        selectedFormDays = new Set([1]);
+      } else {
+        selectedFormDays = new Set([1, 2, 3, 4, 5, 6, 0]);
+      }
+      renderFormDaysPicker();
+    });
+
+    document.getElementById("btn-preset-school").addEventListener("click", () => {
+      document.getElementById("act-title").value = "Σχολείο";
+      document.getElementById("act-icon").value = "🏫";
+      document.getElementById("act-start").value = "08:15";
+      document.getElementById("act-end").value = "13:15";
+      selectedFormDays = new Set([1, 2, 3, 4, 5]);
+      const schoolPin = state.pins.find(p => p.name.toLowerCase().includes("σχολεί"));
+      if (schoolPin) {
+        document.getElementById("act-pin-select").value = schoolPin.id;
+        document.getElementById("custom-pin-box").classList.add("hidden");
+      }
+      renderFormDaysPicker();
+      updateDurationPreview();
+    });
 
     document.getElementById("act-start").addEventListener("input", updateDurationPreview);
     document.getElementById("act-end").addEventListener("input", updateDurationPreview);
@@ -1790,7 +1884,6 @@
 
       const id = document.getElementById("act-id").value;
       const childId = document.getElementById("act-child").value;
-      const day = Number(document.getElementById("act-day").value);
       const title = document.getElementById("act-title").value.trim();
       const icon = document.getElementById("act-icon").value;
       const startTime = document.getElementById("act-start").value;
@@ -1798,6 +1891,10 @@
       const note = document.getElementById("act-note").value.trim();
 
       if (!title) return;
+      if (selectedFormDays.size === 0) {
+        showToast("Επίλεξε τουλάχιστον μία ημέρα!", "warning");
+        return;
+      }
       if (timeToMinutes(endTime) <= timeToMinutes(startTime)) {
         showToast("Η ώρα λήξης πρέπει να είναι μετά την ώρα έναρξης!", "danger");
         return;
@@ -1825,9 +1922,10 @@
       }
 
       const child = getChild(childId);
-      const dayName = DAYS.find(d => d.id === day)?.name || "";
 
       if (id) {
+        const day = [...selectedFormDays][0];
+        const dayName = DAYS.find(d => d.id === day)?.name || "";
         const idx = state.activities.findIndex(a => a.id === id);
         if (idx !== -1) {
           state.activities[idx] = {
@@ -1841,17 +1939,39 @@
           closeModal("activity-modal");
         }
       } else {
-        const newAct = {
-          id: `a_${Date.now()}`,
-          childId, day, title, icon, startTime, endTime, pinId, customPin, note,
-          cancelled: false, cancelReason: "",
-          dropoff: createEmptyLeg(),
-          pickup: createEmptyLeg()
-        };
-        state.activities.push(newAct);
-        const ok = await saveToCloud(`${roleEmoji(currentRole)} Νέα δραστηριότητα: ${title} (${child.name}, ${dayName} ${startTime})`);
+        const orderedDays = DAYS.filter(d => selectedFormDays.has(d.id));
+        const baseTs = Date.now();
+        orderedDays.forEach((d, idx) => {
+          state.activities.push({
+            id: `a_${baseTs}_${idx}`,
+            childId,
+            day: d.id,
+            title,
+            icon,
+            startTime,
+            endTime,
+            pinId,
+            customPin: customPin ? { ...customPin } : null,
+            note,
+            cancelled: false,
+            cancelReason: "",
+            dropoff: createEmptyLeg(),
+            pickup: createEmptyLeg()
+          });
+        });
+
+        const notifMsg = orderedDays.length === 1
+          ? `${roleEmoji(currentRole)} Νέα δραστηριότητα: ${title} (${child.name}, ${orderedDays[0].name} ${startTime})`
+          : `${roleEmoji(currentRole)} Νέα δραστηριότητα (${orderedDays.length} ημέρες): ${title} (${child.name}, ${orderedDays.map(d => d.short).join(", ")} ${startTime})`;
+
+        const ok = await saveToCloud(notifMsg);
         if (ok) {
-          showToast("Προστέθηκε νέα δραστηριότητα!", "success");
+          showToast(
+            orderedDays.length === 1
+              ? "Προστέθηκε νέα δραστηριότητα!"
+              : `Προστέθηκε σε ${orderedDays.length} ημέρες!`,
+            "success"
+          );
           closeModal("activity-modal");
         }
       }
