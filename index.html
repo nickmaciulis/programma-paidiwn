@@ -346,7 +346,7 @@
                 🔍 Google Maps
               </button>
             </div>
-            <input id="custom-pin-url" type="url" placeholder="Προαιρετικά: επικόλληση συνδέσμου Google Maps"
+            <input id="custom-pin-url" type="text" inputmode="url" placeholder="Προαιρετικά: επικόλληση συνδέσμου Google Maps"
               class="w-full rounded-xl border border-[#9cc4d1] bg-[#fffaf2] px-3 py-2 text-xs font-medium text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]" />
             <label class="flex items-center gap-2 text-xs font-semibold text-[#143d52] cursor-pointer">
               <input id="custom-pin-save" type="checkbox" checked class="rounded text-[#1e4e68] focus:ring-[#1e4e68]" />
@@ -367,8 +367,8 @@
             class="flex-1 py-3 rounded-xl bg-[#e7dac7] hover:bg-[#d9c8b0] text-[#3a2e28] font-bold text-sm transition">
             Άκυρο
           </button>
-          <button type="submit"
-            class="flex-1 py-3 rounded-xl bg-[#241b16] hover:bg-[#3a2c24] text-[#fffaf2] font-bold text-sm shadow-sm transition">
+          <button id="btn-submit-activity" type="submit"
+            class="flex-1 py-3 rounded-xl bg-[#241b16] hover:bg-[#3a2c24] disabled:opacity-60 text-[#fffaf2] font-bold text-sm shadow-sm transition">
             💾 Αποθήκευση
           </button>
         </div>
@@ -836,6 +836,7 @@
     let demoConfirmTimer = null;
     let selectedFormDays = new Set([1]);
     let isEditingActivity = false;
+    let isSubmittingActivity = false;
 
     // =========================================================
     // 4. ΒΟΗΘΗΤΙΚΕΣ ΣΥΝΑΡΤΗΣΕΙΣ
@@ -884,10 +885,17 @@
       }
       return null;
     }
+    function extractHttpUrl(str) {
+      if (!str) return "";
+      const match = String(str).match(/https?:\/\/\S+/i);
+      return match ? match[0] : "";
+    }
     function getMapsUrl(pin) {
       if (!pin) return "";
-      if (pin.url && /^https?:\/\//i.test(pin.url.trim())) return pin.url.trim();
-      if (pin.query && /^https?:\/\//i.test(pin.query.trim())) return pin.query.trim();
+      const extractedUrl = extractHttpUrl(pin.url);
+      if (extractedUrl) return extractedUrl;
+      const extractedQueryUrl = extractHttpUrl(pin.query);
+      if (extractedQueryUrl) return extractedQueryUrl;
       return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pin.query || pin.name)}`;
     }
     function escapeHtml(str) {
@@ -1231,7 +1239,7 @@
 
           const legTime = legKey === "dropoff" ? act.startTime : act.endTime;
           const legMin = timeToMinutes(legTime);
-          let dayDiff = (act.day - todayDay + 7) % 7;
+          const dayDiff = (act.day - todayDay + 7) % 7;
           let totalMinDiff = dayDiff * 1440 + (legMin - nowMin);
 
           if (totalMinDiff < -10) {
@@ -1784,7 +1792,9 @@
         document.getElementById("act-id").value = act.id;
         document.getElementById("act-child").value = act.childId;
         document.getElementById("act-title").value = act.title;
-        document.getElementById("act-icon").value = act.icon || "📌";
+        const iconSel = document.getElementById("act-icon");
+        iconSel.value = act.icon || "📌";
+        if (!iconSel.value) iconSel.value = "📌";
         document.getElementById("act-start").value = act.startTime;
         document.getElementById("act-end").value = act.endTime;
         document.getElementById("act-note").value = act.note || "";
@@ -1880,12 +1890,13 @@
 
     document.getElementById("activity-form").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (isSubmittingActivity) return;
       if (!ensureConnected()) return;
 
       const id = document.getElementById("act-id").value;
       const childId = document.getElementById("act-child").value;
       const title = document.getElementById("act-title").value.trim();
-      const icon = document.getElementById("act-icon").value;
+      const icon = document.getElementById("act-icon").value || "📌";
       const startTime = document.getElementById("act-start").value;
       const endTime = document.getElementById("act-end").value;
       const note = document.getElementById("act-note").value.trim();
@@ -1900,80 +1911,90 @@
         return;
       }
 
-      let pinId = document.getElementById("act-pin-select").value;
-      let customPin = null;
+      const submitBtn = document.getElementById("btn-submit-activity");
+      isSubmittingActivity = true;
+      submitBtn.disabled = true;
 
-      if (pinId === "__custom__") {
-        const q = document.getElementById("custom-pin-query").value.trim();
-        const url = document.getElementById("custom-pin-url").value.trim();
-        const savePin = document.getElementById("custom-pin-save").checked;
-        if (q || url) {
-          if (savePin) {
-            const newPin = { id: `p_${Date.now()}`, name: q || title, query: q || title, url };
-            state.pins.push(newPin);
-            pinId = newPin.id;
+      try {
+        let pinId = document.getElementById("act-pin-select").value;
+        let customPin = null;
+
+        if (pinId === "__custom__") {
+          const q = document.getElementById("custom-pin-query").value.trim();
+          const rawUrl = document.getElementById("custom-pin-url").value.trim();
+          const cleanUrl = extractHttpUrl(rawUrl);
+          const savePin = document.getElementById("custom-pin-save").checked;
+          if (q || cleanUrl) {
+            if (savePin) {
+              const newPin = { id: `p_${Date.now()}`, name: q || title, query: q || title, url: cleanUrl };
+              state.pins.push(newPin);
+              pinId = newPin.id;
+            } else {
+              pinId = "";
+              customPin = { name: q || title, query: q || title, url: cleanUrl };
+            }
           } else {
             pinId = "";
-            customPin = { name: q || title, query: q || title, url };
+          }
+        }
+
+        const child = getChild(childId);
+
+        if (id) {
+          const day = [...selectedFormDays][0];
+          const dayName = DAYS.find(d => d.id === day)?.name || "";
+          const idx = state.activities.findIndex(a => a.id === id);
+          if (idx !== -1) {
+            state.activities[idx] = {
+              ...state.activities[idx],
+              childId, day, title, icon, startTime, endTime, pinId, customPin, note
+            };
+          }
+          const ok = await saveToCloud(`${roleEmoji(currentRole)} Ενημερώθηκε: ${title} (${child.name}, ${dayName})`);
+          if (ok) {
+            showToast("Η δραστηριότητα ενημερώθηκε!", "success");
+            closeModal("activity-modal");
           }
         } else {
-          pinId = "";
-        }
-      }
-
-      const child = getChild(childId);
-
-      if (id) {
-        const day = [...selectedFormDays][0];
-        const dayName = DAYS.find(d => d.id === day)?.name || "";
-        const idx = state.activities.findIndex(a => a.id === id);
-        if (idx !== -1) {
-          state.activities[idx] = {
-            ...state.activities[idx],
-            childId, day, title, icon, startTime, endTime, pinId, customPin, note
-          };
-        }
-        const ok = await saveToCloud(`${roleEmoji(currentRole)} Ενημερώθηκε: ${title} (${child.name}, ${dayName})`);
-        if (ok) {
-          showToast("Η δραστηριότητα ενημερώθηκε!", "success");
-          closeModal("activity-modal");
-        }
-      } else {
-        const orderedDays = DAYS.filter(d => selectedFormDays.has(d.id));
-        const baseTs = Date.now();
-        orderedDays.forEach((d, idx) => {
-          state.activities.push({
-            id: `a_${baseTs}_${idx}`,
-            childId,
-            day: d.id,
-            title,
-            icon,
-            startTime,
-            endTime,
-            pinId,
-            customPin: customPin ? { ...customPin } : null,
-            note,
-            cancelled: false,
-            cancelReason: "",
-            dropoff: createEmptyLeg(),
-            pickup: createEmptyLeg()
+          const orderedDays = DAYS.filter(d => selectedFormDays.has(d.id));
+          const baseTs = Date.now();
+          orderedDays.forEach((d, idx) => {
+            state.activities.push({
+              id: `a_${baseTs}_${idx}`,
+              childId,
+              day: d.id,
+              title,
+              icon,
+              startTime,
+              endTime,
+              pinId,
+              customPin: customPin ? { ...customPin } : null,
+              note,
+              cancelled: false,
+              cancelReason: "",
+              dropoff: createEmptyLeg(),
+              pickup: createEmptyLeg()
+            });
           });
-        });
 
-        const notifMsg = orderedDays.length === 1
-          ? `${roleEmoji(currentRole)} Νέα δραστηριότητα: ${title} (${child.name}, ${orderedDays[0].name} ${startTime})`
-          : `${roleEmoji(currentRole)} Νέα δραστηριότητα (${orderedDays.length} ημέρες): ${title} (${child.name}, ${orderedDays.map(d => d.short).join(", ")} ${startTime})`;
+          const notifMsg = orderedDays.length === 1
+            ? `${roleEmoji(currentRole)} Νέα δραστηριότητα: ${title} (${child.name}, ${orderedDays[0].name} ${startTime})`
+            : `${roleEmoji(currentRole)} Νέα δραστηριότητα (${orderedDays.length} ημέρες): ${title} (${child.name}, ${orderedDays.map(d => d.short).join(", ")} ${startTime})`;
 
-        const ok = await saveToCloud(notifMsg);
-        if (ok) {
-          showToast(
-            orderedDays.length === 1
-              ? "Προστέθηκε νέα δραστηριότητα!"
-              : `Προστέθηκε σε ${orderedDays.length} ημέρες!`,
-            "success"
-          );
-          closeModal("activity-modal");
+          const ok = await saveToCloud(notifMsg);
+          if (ok) {
+            showToast(
+              orderedDays.length === 1
+                ? "Προστέθηκε νέα δραστηριότητα!"
+                : `Προστέθηκε σε ${orderedDays.length} ημέρες!`,
+              "success"
+            );
+            closeModal("activity-modal");
+          }
         }
+      } finally {
+        isSubmittingActivity = false;
+        submitBtn.disabled = false;
       }
     });
 
@@ -2459,12 +2480,12 @@
         showToast("Γράψε όνομα πινέζας.", "warning");
         return;
       }
-      const isUrl = /^https?:\/\//i.test(q);
+      const extractedUrl = extractHttpUrl(q);
       state.pins.push({
         id: `p_${Date.now()}`,
         name,
-        query: isUrl ? name : (q || name),
-        url: isUrl ? q : ""
+        query: extractedUrl ? name : (q || name),
+        url: extractedUrl
       });
       document.getElementById("new-pin-name").value = "";
       document.getElementById("new-pin-query").value = "";
