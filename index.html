@@ -560,9 +560,20 @@
               <p class="text-sm font-extrabold text-[#3b0764]">Push Ειδοποιήσεις (ntfy)</p>
               <p class="text-[11px] text-[#581c87] font-medium">Ενημέρωση και με κλειστή οθόνη σε Android & iPhone</p>
             </div>
-            <label class="relative inline-flex items-center cursor-pointer">
+            <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
               <input id="push-enabled-toggle" type="checkbox" class="sr-only peer" />
               <div class="w-11 h-6 bg-[#cbb89e] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[#fffaf2] after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#6b21a8]"></div>
+            </label>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 bg-[#f3eadc] border border-[#d9cab5] rounded-2xl p-3.5">
+            <div>
+              <p class="text-sm font-extrabold text-[#221a16]">⏰ Υπενθύμιση 10 λεπτά πριν</p>
+              <p class="text-[11px] text-[#5c4a3e] font-medium">Ειδοποίηση ntfy πριν από κάθε μετακίνηση που έχεις αναλάβει (προγραμματίζεται αυτόματα έως 3 ημέρες νωρίτερα).</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+              <input id="push-reminder10m-toggle" type="checkbox" class="sr-only peer" />
+              <div class="w-11 h-6 bg-[#cbb89e] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[#fffaf2] after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#c25918]"></div>
             </label>
           </div>
 
@@ -656,6 +667,10 @@
       { id: "cyan", label: "Τυρκουάζ", hex: "#0f766e", bg: "bg-[#dff2ef]", text: "text-[#11524c]", border: "border-[#84c5bd]", ring: "ring-[#0f766e]" }
     ];
 
+    const REMINDER_LEAD_MINUTES = 10;
+    const NTFY_MIN_DELAY_SEC = 15;
+    const NTFY_MAX_DELAY_SEC = 71 * 3600; // Όριο ntfy.sh: 72 ώρες (3 ημέρες)
+
     function generateFamilyCode() {
       const part = () => Math.random().toString(36).substring(2, 6);
       return `family-${part()}-${part()}`;
@@ -669,20 +684,21 @@
         assignedBy: null,
         updatedAt: null,
         completed: false,
-        completedAt: null
+        completedAt: null,
+        reminderScheduledFor: null,
+        reminderRole: null
       };
     }
 
     function buildDemoActivities(c1Id = "c1", c2Id = "c2") {
       return [
-        // ΔΕΥΤΕΡΑ
         {
           id: "a1", childId: c1Id, day: 1, title: "Αγγλικά", icon: "🇬🇧",
           startTime: "17:00", endTime: "18:30", pinId: "p1", customPin: null,
           note: "Να δώσουμε τα δίδακτρα (50€) στη γραμματεία",
           cancelled: false, cancelReason: "",
-          dropoff: { status: "confirmed", assignee: "mom", otherName: "", assignedBy: "mom", updatedAt: "09:15", completed: false, completedAt: null },
-          pickup: { status: "confirmed", assignee: "dad", otherName: "", assignedBy: "dad", updatedAt: "09:20", completed: false, completedAt: null }
+          dropoff: { ...createEmptyLeg(), status: "confirmed", assignee: "mom", assignedBy: "mom", updatedAt: "09:15" },
+          pickup: { ...createEmptyLeg(), status: "confirmed", assignee: "dad", assignedBy: "dad", updatedAt: "09:20" }
         },
         {
           id: "a2", childId: c2Id, day: 1, title: "Taekwondo", icon: "🥋",
@@ -690,33 +706,31 @@
           note: "Μην ξεχάσεις τη στολή και το παγούρι!",
           cancelled: false, cancelReason: "",
           dropoff: createEmptyLeg(),
-          pickup: { status: "other", assignee: null, otherName: "Παππούς", assignedBy: "mom", updatedAt: "10:05", completed: false, completedAt: null }
+          pickup: { ...createEmptyLeg(), status: "other", otherName: "Παππούς", assignedBy: "mom", updatedAt: "10:05" }
         },
-        // ΤΡΙΤΗ
         {
           id: "a3", childId: c1Id, day: 2, title: "Ποδόσφαιρο", icon: "⚽",
           startTime: "17:30", endTime: "19:00", pinId: "p2", customPin: null,
           note: "Επικαλαμίδες και ζακέτα για μετά",
           cancelled: false, cancelReason: "",
-          dropoff: { status: "confirmed", assignee: "dad", otherName: "", assignedBy: "dad", updatedAt: "11:10", completed: false, completedAt: null },
-          pickup: { status: "swap", assignee: "dad", otherName: "", assignedBy: "dad", updatedAt: "14:20", completed: false, completedAt: null }
+          dropoff: { ...createEmptyLeg(), status: "confirmed", assignee: "dad", assignedBy: "dad", updatedAt: "11:10" },
+          pickup: { ...createEmptyLeg(), status: "swap", assignee: "dad", assignedBy: "dad", updatedAt: "14:20" }
         },
         {
           id: "a4", childId: c2Id, day: 2, title: "Γαλλικά", icon: "🇫🇷",
           startTime: "16:30", endTime: "18:00", pinId: "p4", customPin: null,
           note: "",
           cancelled: false, cancelReason: "",
-          dropoff: { status: "confirmed", assignee: "mom", otherName: "", assignedBy: "mom", updatedAt: "08:50", completed: false, completedAt: null },
+          dropoff: { ...createEmptyLeg(), status: "confirmed", assignee: "mom", assignedBy: "mom", updatedAt: "08:50" },
           pickup: createEmptyLeg()
         },
-        // ΤΕΤΑΡΤΗ
         {
           id: "a5", childId: c1Id, day: 3, title: "Αγγλικά", icon: "🇬🇧",
           startTime: "17:00", endTime: "18:30", pinId: "p1", customPin: null,
           note: "Έχουν τεστ — να έχει μαζί το workbook",
           cancelled: false, cancelReason: "",
-          dropoff: { status: "other", assignee: null, otherName: "Γιαγιά", assignedBy: "dad", updatedAt: "12:00", completed: false, completedAt: null },
-          pickup: { status: "confirmed", assignee: "mom", otherName: "", assignedBy: "mom", updatedAt: "12:15", completed: false, completedAt: null }
+          dropoff: { ...createEmptyLeg(), status: "other", otherName: "Γιαγιά", assignedBy: "dad", updatedAt: "12:00" },
+          pickup: { ...createEmptyLeg(), status: "confirmed", assignee: "mom", assignedBy: "mom", updatedAt: "12:15" }
         },
         {
           id: "a6", childId: c2Id, day: 3, title: "Taekwondo", icon: "🥋",
@@ -726,7 +740,6 @@
           dropoff: createEmptyLeg(),
           pickup: createEmptyLeg()
         },
-        // ΠΕΜΠΤΗ
         {
           id: "a7", childId: c1Id, day: 4, title: "Ποδόσφαιρο", icon: "⚽",
           startTime: "17:30", endTime: "19:00", pinId: "p2", customPin: null,
@@ -740,17 +753,16 @@
           startTime: "16:30", endTime: "18:00", pinId: "p4", customPin: null,
           note: "Φωτοτυπίες για το project",
           cancelled: false, cancelReason: "",
-          dropoff: { status: "confirmed", assignee: "dad", otherName: "", assignedBy: "dad", updatedAt: "15:00", completed: true, completedAt: "16:28" },
-          pickup: { status: "confirmed", assignee: "mom", otherName: "", assignedBy: "mom", updatedAt: "15:10", completed: true, completedAt: "18:03" }
+          dropoff: { ...createEmptyLeg(), status: "confirmed", assignee: "dad", assignedBy: "dad", updatedAt: "15:00", completed: true, completedAt: "16:28" },
+          pickup: { ...createEmptyLeg(), status: "confirmed", assignee: "mom", assignedBy: "mom", updatedAt: "15:10", completed: true, completedAt: "18:03" }
         },
-        // ΠΑΡΑΣΚΕΥΗ
         {
           id: "a9", childId: c1Id, day: 5, title: "Αγγλικά", icon: "🇬🇧",
           startTime: "17:30", endTime: "19:00", pinId: "p1", customPin: null,
           note: "Να πάρουμε το νέο βιβλίο από τη γραμματεία",
           cancelled: false, cancelReason: "",
-          dropoff: { status: "confirmed", assignee: "mom", otherName: "", assignedBy: "mom", updatedAt: "16:40", completed: true, completedAt: "17:27" },
-          pickup: { status: "confirmed", assignee: "dad", otherName: "", assignedBy: "dad", updatedAt: "16:45", completed: false, completedAt: null }
+          dropoff: { ...createEmptyLeg(), status: "confirmed", assignee: "mom", assignedBy: "mom", updatedAt: "16:40", completed: true, completedAt: "17:27" },
+          pickup: { ...createEmptyLeg(), status: "confirmed", assignee: "dad", assignedBy: "dad", updatedAt: "16:45" }
         },
         {
           id: "a10", childId: c2Id, day: 5, title: "Taekwondo", icon: "🥋",
@@ -758,26 +770,24 @@
           note: "Προπόνηση για εξετάσεις ζώνης!",
           cancelled: false, cancelReason: "",
           dropoff: createEmptyLeg(),
-          pickup: { status: "confirmed", assignee: "mom", otherName: "", assignedBy: "mom", updatedAt: "17:00", completed: false, completedAt: null }
+          pickup: { ...createEmptyLeg(), status: "confirmed", assignee: "mom", assignedBy: "mom", updatedAt: "17:00" }
         },
-        // ΣΑΒΒΑΤΟ
         {
           id: "a11", childId: c1Id, day: 6, title: "Αγώνας Ποδοσφαίρου", icon: "⚽",
           startTime: "10:30", endTime: "12:00", pinId: "p2", customPin: null,
           note: "Δεύτερη εμφάνιση & μπουκάλι νερό",
           cancelled: false, cancelReason: "",
-          dropoff: { status: "confirmed", assignee: "dad", otherName: "", assignedBy: "dad", updatedAt: "18:00", completed: false, completedAt: null },
-          pickup: { status: "confirmed", assignee: "dad", otherName: "", assignedBy: "dad", updatedAt: "18:00", completed: false, completedAt: null }
+          dropoff: { ...createEmptyLeg(), status: "confirmed", assignee: "dad", assignedBy: "dad", updatedAt: "18:00" },
+          pickup: { ...createEmptyLeg(), status: "confirmed", assignee: "dad", assignedBy: "dad", updatedAt: "18:00" }
         },
         {
           id: "a12", childId: c2Id, day: 6, title: "Γαλλικά (Εργαστήρι)", icon: "🇫🇷",
           startTime: "11:00", endTime: "12:30", pinId: "p4", customPin: null,
           note: "",
           cancelled: false, cancelReason: "",
-          dropoff: { status: "confirmed", assignee: "mom", otherName: "", assignedBy: "mom", updatedAt: "18:05", completed: false, completedAt: null },
-          pickup: { status: "other", assignee: null, otherName: "Φίλος / Γονιός", assignedBy: "mom", updatedAt: "18:10", completed: false, completedAt: null }
+          dropoff: { ...createEmptyLeg(), status: "confirmed", assignee: "mom", assignedBy: "mom", updatedAt: "18:05" },
+          pickup: { ...createEmptyLeg(), status: "other", otherName: "Φίλος / Γονιός", assignedBy: "mom", updatedAt: "18:10" }
         },
-        // ΚΥΡΙΑΚΗ
         {
           id: "a13", childId: c2Id, day: 0, title: "Σεμινάριο Taekwondo", icon: "🥋",
           startTime: "11:00", endTime: "12:30", pinId: "p3", customPin: null,
@@ -803,6 +813,7 @@
       ],
       pushSettings: {
         enabled: true,
+        reminder10m: true,
         familyCode: "family-84sz-ag43"
       },
       activities: buildDemoActivities("c1", "c2"),
@@ -837,6 +848,8 @@
     let selectedFormDays = new Set([1]);
     let isEditingActivity = false;
     let isSubmittingActivity = false;
+    let isSyncingReminders = false;
+    const inFlightReminders = new Set();
 
     // =========================================================
     // 4. ΒΟΗΘΗΤΙΚΕΣ ΣΥΝΑΡΤΗΣΕΙΣ
@@ -867,6 +880,25 @@
       if (h > 0 && m > 0) return `${h}ω ${m}λ`;
       if (h > 0) return `${h}ω`;
       return `${m}λ`;
+    }
+    function getNextOccurrenceDate(dayOfWeek, timeStr) {
+      const now = new Date();
+      const [h, m] = String(timeStr || "00:00").split(":").map(Number);
+      const target = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        Number.isFinite(h) ? h : 0,
+        Number.isFinite(m) ? m : 0,
+        0,
+        0
+      );
+      const dayDiff = (dayOfWeek - now.getDay() + 7) % 7;
+      target.setDate(target.getDate() + dayDiff);
+      if (target.getTime() <= now.getTime()) {
+        target.setDate(target.getDate() + 7);
+      }
+      return target;
     }
     function getChild(childId) {
       return state.children.find(c => c.id === childId) || state.children[0] || { id: "c1", name: "Παιδί", color: "blue" };
@@ -979,36 +1011,133 @@
       const pill = document.getElementById("push-status-pill");
       if (state.pushSettings?.enabled && state.pushSettings?.familyCode) {
         pill.classList.remove("hidden");
+        pill.innerHTML = state.pushSettings.reminder10m !== false
+          ? "<span>🔔 Push • ⏰ -10λ</span>"
+          : "<span>🔔 Push</span>";
       } else {
         pill.classList.add("hidden");
       }
     }
 
     // =========================================================
-    // 5. ΑΠΟΣΤΟΛΗ PUSH ΕΙΔΟΠΟΙΗΣΗΣ ΜΕΣΩ NTFY.SH
+    // 5. ΑΠΟΣΤΟΛΗ PUSH & ΠΡΟΓΡΑΜΜΑΤΙΣΜΕΝΩΝ ΥΠΕΝΘΥΜΙΣΕΩΝ (-10') ΜΕΣΩ NTFY.SH
     // =========================================================
-    async function sendNtfyPush(targetRole, title, message, priority = 4, tags = ["calendar"], overrideSettings = null) {
+    async function sendNtfyPush(targetRole, title, message, priority = 4, tags = ["calendar"], overrideSettings = null, extraPayload = null) {
       const ps = overrideSettings || state.pushSettings;
       if (!ps || !ps.enabled || !ps.familyCode) return false;
       const cleanCode = ps.familyCode.trim().replace(/[^a-zA-Z0-9_-]/g, "");
       if (!cleanCode) return false;
       const topic = `${cleanCode}-${targetRole}`;
 
+      const payload = {
+        topic,
+        title,
+        message,
+        priority: Number(priority) || 4,
+        tags
+      };
+      if (extraPayload?.delay) payload.delay = String(extraPayload.delay);
+      if (extraPayload?.click) payload.click = String(extraPayload.click);
+
       try {
         const res = await fetch("https://ntfy.sh", {
           method: "POST",
-          body: JSON.stringify({
-            topic,
-            title,
-            message,
-            priority: Number(priority) || 4,
-            tags
-          })
+          body: JSON.stringify(payload)
         });
         return res.ok;
       } catch (err) {
         console.error("ntfy error:", err);
         return false;
+      }
+    }
+
+    async function scheduleLegReminder(act, legKey) {
+      const ps = state.pushSettings;
+      if (!ps || !ps.enabled || ps.reminder10m === false || !ps.familyCode) {
+        return { scheduled: false, reason: "disabled" };
+      }
+      if (!act || act.cancelled) return { scheduled: false, reason: "cancelled" };
+
+      const leg = act[legKey];
+      if (!leg || leg.status !== "confirmed" || leg.completed || !leg.assignee) {
+        return { scheduled: false, reason: "ineligible" };
+      }
+
+      const timeStr = legKey === "dropoff" ? act.startTime : act.endTime;
+      const eventDate = getNextOccurrenceDate(act.day, timeStr);
+      const reminderTs = eventDate.getTime() - REMINDER_LEAD_MINUTES * 60 * 1000;
+      const diffSec = Math.floor((reminderTs - Date.now()) / 1000);
+
+      if (diffSec < NTFY_MIN_DELAY_SEC) {
+        return { scheduled: false, reason: "too_soon" };
+      }
+      if (diffSec > NTFY_MAX_DELAY_SEC) {
+        return { scheduled: false, reason: "too_far" };
+      }
+
+      if (leg.reminderScheduledFor === reminderTs && leg.reminderRole === leg.assignee) {
+        return { scheduled: true, reason: "already_scheduled", reminderTs };
+      }
+
+      const lockKey = `${act.id}:${legKey}:${leg.assignee}:${reminderTs}`;
+      if (inFlightReminders.has(lockKey)) {
+        return { scheduled: false, reason: "in_flight" };
+      }
+      inFlightReminders.add(lockKey);
+
+      try {
+        const child = getChild(act.childId);
+        const legLabel = legKey === "dropoff" ? "Πήγαινε" : "Έλα";
+        const pin = getPinForActivity(act);
+        const extra = { delay: Math.floor(reminderTs / 1000) };
+        if (pin) extra.click = getMapsUrl(pin);
+
+        const ok = await sendNtfyPush(
+          leg.assignee,
+          `⏰ Σε 10 λεπτά: ${act.title} (${child.name})`,
+          `${legLabel} στις ${timeStr}${pin ? ` • 📍 ${pin.name}` : ""}`,
+          4,
+          ["alarm_clock"],
+          null,
+          extra
+        );
+
+        if (ok) {
+          leg.reminderScheduledFor = reminderTs;
+          leg.reminderRole = leg.assignee;
+          return { scheduled: true, reason: "scheduled", reminderTs };
+        }
+        return { scheduled: false, reason: "network_error" };
+      } finally {
+        inFlightReminders.delete(lockKey);
+      }
+    }
+
+    async function syncUpcomingReminders() {
+      if (isSyncingReminders || !isCloudConnected || !hasReceivedInitialSnapshot) return;
+      const ps = state.pushSettings;
+      if (!ps || !ps.enabled || ps.reminder10m === false || !ps.familyCode) return;
+
+      isSyncingReminders = true;
+      let changed = false;
+
+      try {
+        for (const act of state.activities) {
+          if (act.cancelled) continue;
+          for (const legKey of ["dropoff", "pickup"]) {
+            const leg = act[legKey];
+            if (leg.status !== "confirmed" || leg.completed || !leg.assignee) continue;
+            const res = await scheduleLegReminder(act, legKey);
+            if (res.reason === "scheduled") {
+              changed = true;
+            }
+          }
+        }
+        if (changed) {
+          await saveToCloud();
+        }
+      } finally {
+        isSyncingReminders = false;
       }
     }
 
@@ -1045,6 +1174,7 @@
 
       const pushSettings = {
         enabled: raw.pushSettings?.enabled ?? true,
+        reminder10m: raw.pushSettings?.reminder10m ?? true,
         familyCode: raw.pushSettings?.familyCode || base.pushSettings.familyCode
       };
 
@@ -1130,6 +1260,7 @@
               console.error("Initial seed failed:", e);
             }
             renderAll();
+            syncUpcomingReminders();
             return;
           }
 
@@ -1146,6 +1277,7 @@
           }
           hasReceivedInitialSnapshot = true;
           renderAll();
+          syncUpcomingReminders();
         },
         (err) => {
           console.error("Firestore onSnapshot error:", err);
@@ -1437,8 +1569,20 @@
         `;
       } else if (leg.status === "confirmed") {
         const isMine = leg.assignee === currentRole;
+        const hasActiveReminder =
+          state.pushSettings?.enabled &&
+          state.pushSettings?.reminder10m !== false &&
+          leg.reminderScheduledFor &&
+          leg.reminderScheduledFor > Date.now() &&
+          leg.reminderRole === leg.assignee;
+
         boxClass = leg.assignee === "dad" ? "bg-[#dfeef4] border-[#8cbccf]" : "bg-[#fae3e8] border-[#dc9bab]";
-        statusHtml = `<span class="text-xs font-extrabold ${leg.assignee === "dad" ? "text-[#143d52]" : "text-[#781832]"}">${roleEmoji(leg.assignee)} ${roleLabel(leg.assignee)}</span>`;
+        statusHtml = `
+          <div class="flex items-center gap-1.5 flex-wrap justify-end">
+            ${hasActiveReminder ? `<span title="Προγραμματισμένη ειδοποίηση ntfy 10 λεπτά πριν" class="text-[10px] font-extrabold text-[#581c87] bg-[#ede2f5] border border-[#c9a8e6] px-1.5 py-0.5 rounded-full">⏰ -10λ</span>` : ""}
+            <span class="text-xs font-extrabold ${leg.assignee === "dad" ? "text-[#143d52]" : "text-[#781832]"}">${roleEmoji(leg.assignee)} ${roleLabel(leg.assignee)}</span>
+          </div>
+        `;
 
         if (isMine) {
           const doneBtnLabel = isDropoff ? "✅ Έφτασε" : "✅ Παραλήφθηκε";
@@ -1946,15 +2090,27 @@
           const dayName = DAYS.find(d => d.id === day)?.name || "";
           const idx = state.activities.findIndex(a => a.id === id);
           if (idx !== -1) {
+            const prev = state.activities[idx];
+            const dropoff = { ...prev.dropoff };
+            const pickup = { ...prev.pickup };
+            if (prev.day !== day || prev.startTime !== startTime) {
+              dropoff.reminderScheduledFor = null;
+              dropoff.reminderRole = null;
+            }
+            if (prev.day !== day || prev.endTime !== endTime) {
+              pickup.reminderScheduledFor = null;
+              pickup.reminderRole = null;
+            }
             state.activities[idx] = {
-              ...state.activities[idx],
-              childId, day, title, icon, startTime, endTime, pinId, customPin, note
+              ...prev,
+              childId, day, title, icon, startTime, endTime, pinId, customPin, note, dropoff, pickup
             };
           }
           const ok = await saveToCloud(`${roleEmoji(currentRole)} Ενημερώθηκε: ${title} (${child.name}, ${dayName})`);
           if (ok) {
             showToast("Η δραστηριότητα ενημερώθηκε!", "success");
             closeModal("activity-modal");
+            syncUpcomingReminders();
           }
         } else {
           const orderedDays = DAYS.filter(d => selectedFormDays.has(d.id));
@@ -2075,6 +2231,10 @@
           leg.updatedAt = nowTimeStr();
           leg.completed = false;
           leg.completedAt = null;
+          leg.reminderScheduledFor = null;
+          leg.reminderRole = null;
+
+          const remRes = await scheduleLegReminder(act, legKey);
 
           const msg = `${roleEmoji(currentRole)} Ο/Η ${roleLabel(currentRole)} ανέλαβε: ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
           const ok = await saveToCloud(msg, {
@@ -2084,11 +2244,21 @@
             priority: 4,
             tags: ["white_check_mark"]
           });
-          if (ok) showToast(`Ανέλαβες το ${legLabel} (${act.title})!`, "success");
+          if (ok) {
+            if (remRes.reason === "scheduled" || remRes.reason === "already_scheduled") {
+              showToast(`Ανέλαβες το ${legLabel} (${act.title}) + ⏰ Υπενθύμιση 10' πριν!`, "success");
+            } else if (remRes.reason === "too_far") {
+              showToast(`Ανέλαβες το ${legLabel} (${act.title})! Η υπενθύμιση -10λ θα ενεργοποιηθεί εντός 3 ημερών.`, "success");
+            } else {
+              showToast(`Ανέλαβες το ${legLabel} (${act.title})!`, "success");
+            }
+          }
         } else if (action === "swap") {
           leg.status = "swap";
           leg.assignee = currentRole;
           leg.updatedAt = nowTimeStr();
+          leg.reminderScheduledFor = null;
+          leg.reminderRole = null;
 
           const msg = `🔄 Ο/Η ${roleLabel(currentRole)} ζητά αλλαγή: ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
           const ok = await saveToCloud(msg, {
@@ -2102,6 +2272,7 @@
         } else if (action === "cancel-swap") {
           leg.status = "confirmed";
           leg.updatedAt = nowTimeStr();
+          await scheduleLegReminder(act, legKey);
           const msg = `${roleEmoji(currentRole)} Ο/Η ${roleLabel(currentRole)} τελικά προλαβαίνει: ${legLabel} • ${act.title} (${timeStr})`;
           const ok = await saveToCloud(msg, {
             targetRole: recipient,
@@ -2162,7 +2333,10 @@
         act.cancelled = false;
         act.cancelReason = "";
         const ok = await saveToCloud(`↩️ Επαναφορά δραστηριότητας: ${act.title} (${getChild(act.childId).name})`);
-        if (ok) showToast("Η δραστηριότητα επανήλθε!", "success");
+        if (ok) {
+          showToast("Η δραστηριότητα επανήλθε!", "success");
+          syncUpcomingReminders();
+        }
         return;
       }
 
@@ -2196,6 +2370,8 @@
       leg.updatedAt = nowTimeStr();
       leg.completed = false;
       leg.completedAt = null;
+      leg.reminderScheduledFor = null;
+      leg.reminderRole = null;
 
       const msg = `👴 ${leg.otherName} θα κάνει το ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
       const ok = await saveToCloud(msg, {
@@ -2232,6 +2408,10 @@
       if (!act) return;
       act.cancelled = true;
       act.cancelReason = reason.trim() || "Ακυρώθηκε για αυτή την εβδομάδα";
+      act.dropoff.reminderScheduledFor = null;
+      act.dropoff.reminderRole = null;
+      act.pickup.reminderScheduledFor = null;
+      act.pickup.reminderRole = null;
       const child = getChild(act.childId);
 
       const ok = await saveToCloud(`🌧️ Ακυρώθηκε: ${act.title} (${child.name}) — ${act.cancelReason}`, {
@@ -2290,6 +2470,8 @@
           } else if (rComp) {
             act[k].completed = false;
             act[k].completedAt = null;
+            act[k].reminderScheduledFor = null;
+            act[k].reminderRole = null;
           }
         });
       });
@@ -2298,6 +2480,7 @@
       if (ok) {
         closeModal("new-week-modal");
         showToast("Έτοιμο για τη νέα εβδομάδα!", "success");
+        syncUpcomingReminders();
       }
     });
 
@@ -2518,6 +2701,7 @@
 
     function renderPushSettings() {
       document.getElementById("push-enabled-toggle").checked = Boolean(state.pushSettings?.enabled);
+      document.getElementById("push-reminder10m-toggle").checked = state.pushSettings?.reminder10m !== false;
       document.getElementById("push-family-code").value = state.pushSettings?.familyCode || generateFamilyCode();
       updateTopicDisplays();
     }
@@ -2542,6 +2726,7 @@
     document.getElementById("btn-save-push").addEventListener("click", async () => {
       if (!ensureConnected()) return;
       const enabled = document.getElementById("push-enabled-toggle").checked;
+      const reminder10m = document.getElementById("push-reminder10m-toggle").checked;
       const familyCode = document.getElementById("push-family-code").value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
       if (enabled && !familyCode) {
         showToast("Βάλε έναν μυστικό κωδικό οικογένειας.", "warning");
@@ -2549,11 +2734,12 @@
       }
       document.getElementById("push-family-code").value = familyCode;
       updateTopicDisplays();
-      state.pushSettings = { enabled, familyCode };
+      state.pushSettings = { enabled, reminder10m, familyCode };
       const ok = await saveToCloud();
       if (ok) {
         updatePushPill();
         showToast("Οι ρυθμίσεις ειδοποιήσεων αποθηκεύτηκαν!", "success");
+        syncUpcomingReminders();
       }
     });
 
@@ -2583,12 +2769,16 @@
     // =========================================================
     renderAll();
     initRealtimeSync();
-    setInterval(renderNextTripWidget, 60000);
+    setInterval(() => {
+      renderNextTripWidget();
+      syncUpcomingReminders();
+    }, 60000);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
         renderNextTripWidget();
         renderFilters();
         renderSchedule();
+        syncUpcomingReminders();
       }
     });
   </script>
