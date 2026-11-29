@@ -857,6 +857,16 @@
     function roleLabel(role) {
       return role === "dad" ? "Μπαμπάς" : "Μαμά";
     }
+    function roleWithArticle(role, capitalize = false) {
+      if (role === "dad") return capitalize ? "Ο Μπαμπάς" : "ο Μπαμπάς";
+      return capitalize ? "Η Μαμά" : "η Μαμά";
+    }
+    function roleGenitive(role) {
+      return role === "dad" ? "του Μπαμπά" : "της Μαμάς";
+    }
+    function roleAccusative(role) {
+      return role === "dad" ? "τον Μπαμπά" : "τη Μαμά";
+    }
     function roleEmoji(role) {
       return role === "dad" ? "👨" : "👩";
     }
@@ -1615,7 +1625,7 @@
       } else if (leg.status === "swap") {
         const isMine = leg.assignee === currentRole;
         boxClass = "bg-[#fde2dc] border-[#d96152]";
-        statusHtml = `<span class="text-xs font-extrabold text-[#8f1d14]">🔄 ${roleLabel(leg.assignee)} ζητά αλλαγή!</span>`;
+        statusHtml = `<span class="text-xs font-extrabold text-[#8f1d14]">🔄 ${roleWithArticle(leg.assignee, true)} ζητά αλλαγή!</span>`;
 
         if (isMine) {
           actionsHtml = `
@@ -1671,7 +1681,7 @@
           </div>
           ${hasConflict ? `
             <div class="text-[11px] font-extrabold text-[#8f1d14] bg-[#fbd5ce] border border-[#d96152] rounded-xl px-2.5 py-1">
-              ⚠️ Σύγκρουση ωραρίου! Ο/Η ${roleLabel(leg.assignee)} έχει κι άλλη μετακίνηση την ίδια ώρα.
+              ⚠️ Σύγκρουση ωραρίου! ${roleWithArticle(leg.assignee, true)} έχει κι άλλη μετακίνηση την ίδια ώρα.
             </div>
           ` : ""}
           <div class="flex items-center gap-1.5">${actionsHtml}</div>
@@ -2236,11 +2246,11 @@
 
           const remRes = await scheduleLegReminder(act, legKey);
 
-          const msg = `${roleEmoji(currentRole)} Ο/Η ${roleLabel(currentRole)} ανέλαβε: ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
+          const msg = `${roleEmoji(currentRole)} ${roleWithArticle(currentRole, true)} ανέλαβε: ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
           const ok = await saveToCloud(msg, {
             targetRole: recipient,
             title: `✅ Ανάληψη: ${act.title} (${child.name})`,
-            message: `Ο/Η ${roleLabel(currentRole)} ανέλαβε το ${legLabel} στις ${timeStr}.`,
+            message: `${roleWithArticle(currentRole, true)} ανέλαβε το ${legLabel} στις ${timeStr}.`,
             priority: 4,
             tags: ["white_check_mark"]
           });
@@ -2260,11 +2270,11 @@
           leg.reminderScheduledFor = null;
           leg.reminderRole = null;
 
-          const msg = `🔄 Ο/Η ${roleLabel(currentRole)} ζητά αλλαγή: ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
+          const msg = `🔄 ${roleWithArticle(currentRole, true)} ζητά αλλαγή: ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
           const ok = await saveToCloud(msg, {
             targetRole: recipient,
             title: `🔄 Αίτημα Αλλαγής! ${act.title}`,
-            message: `Ο/Η ${roleLabel(currentRole)} δεν προλαβαίνει το ${legLabel} (${child.name}) στις ${timeStr}. Μπορείς εσύ;`,
+            message: `${roleWithArticle(currentRole, true)} δεν προλαβαίνει το ${legLabel} (${child.name}) στις ${timeStr}. Μπορείς εσύ;`,
             priority: 5,
             tags: ["rotating_light"]
           });
@@ -2273,11 +2283,11 @@
           leg.status = "confirmed";
           leg.updatedAt = nowTimeStr();
           await scheduleLegReminder(act, legKey);
-          const msg = `${roleEmoji(currentRole)} Ο/Η ${roleLabel(currentRole)} τελικά προλαβαίνει: ${legLabel} • ${act.title} (${timeStr})`;
+          const msg = `${roleEmoji(currentRole)} ${roleWithArticle(currentRole, true)} τελικά προλαβαίνει: ${legLabel} • ${act.title} (${timeStr})`;
           const ok = await saveToCloud(msg, {
             targetRole: recipient,
             title: "✅ Ακυρώθηκε το αίτημα αλλαγής",
-            message: `Ο/Η ${roleLabel(currentRole)} θα κάνει κανονικά το ${legLabel} (${act.title} στις ${timeStr}).`,
+            message: `${roleWithArticle(currentRole, true)} θα κάνει κανονικά το ${legLabel} (${act.title} στις ${timeStr}).`,
             priority: 4,
             tags: ["ok_hand"]
           });
@@ -2377,7 +2387,7 @@
       const ok = await saveToCloud(msg, {
         targetRole: otherRole(currentRole),
         title: `👴 Ανάθεση σε ${leg.otherName}`,
-        message: `${act.title} (${child.name}) — ${legLabel} στις ${timeStr} (καταχωρήθηκε από ${roleLabel(currentRole)}).`,
+        message: `${act.title} (${child.name}) — ${legLabel} στις ${timeStr} (καταχωρήθηκε από ${roleAccusative(currentRole)}).`,
         priority: 4,
         tags: ["family"]
       });
@@ -2417,7 +2427,7 @@
       const ok = await saveToCloud(`🌧️ Ακυρώθηκε: ${act.title} (${child.name}) — ${act.cancelReason}`, {
         targetRole: otherRole(currentRole),
         title: `🌧️ Ακύρωση: ${act.title} (${child.name})`,
-        message: `Λόγος: ${act.cancelReason} (ενημέρωση από ${roleLabel(currentRole)}).`,
+        message: `Λόγος: ${act.cancelReason} (ενημέρωση από ${roleAccusative(currentRole)}).`,
         priority: 4,
         tags: ["cloud_with_rain"]
       });
@@ -2476,7 +2486,7 @@
         });
       });
 
-      const ok = await saveToCloud(`🔄 ${roleLabel(currentRole)} ετοίμασε το πρόγραμμα για τη Νέα Εβδομάδα!`);
+      const ok = await saveToCloud(`🔄 ${roleWithArticle(currentRole, true)} ετοίμασε το πρόγραμμα για τη Νέα Εβδομάδα!`);
       if (ok) {
         closeModal("new-week-modal");
         showToast("Έτοιμο για τη νέα εβδομάδα!", "success");
@@ -2753,12 +2763,12 @@
       const ok = await sendNtfyPush(
         role,
         "🔔 Δοκιμή Οικογενειακού Προγράμματος",
-        `Οι ειδοποιήσεις στο κινητό του/της ${roleLabel(role)} λειτουργούν κανονικά!`,
+        `Οι ειδοποιήσεις στο κινητό ${roleGenitive(role)} λειτουργούν κανονικά!`,
         4,
         ["bell"],
         { enabled, familyCode }
       );
-      showToast(ok ? `Η δοκιμή στάλθηκε στο κινητό (${roleLabel(role)})!` : "Αποτυχία αποστολής δοκιμής", ok ? "success" : "danger");
+      showToast(ok ? `Η δοκιμή στάλθηκε στο κινητό ${roleGenitive(role)}!` : "Αποτυχία αποστολής δοκιμής", ok ? "success" : "danger");
     }
 
     document.getElementById("btn-test-dad-push").addEventListener("click", () => testPush("dad"));
