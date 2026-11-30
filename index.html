@@ -153,6 +153,9 @@
 </head>
 <body class="bg-[#f2e9dc] text-[#221a16] font-sans antialiased overflow-x-hidden pb-24 selection:bg-[#f6d5b0]">
 
+  <!-- CONFETTI CANVAS (ενεργοποιείται μόνο στους πανηγυρισμούς) -->
+  <canvas id="confetti-canvas" class="hidden fixed inset-0 z-50 pointer-events-none"></canvas>
+
   <!-- TOAST CONTAINER -->
   <div id="toast-container" style="top: max(1rem, env(safe-area-inset-top));" class="fixed inset-x-0 z-50 px-4 flex flex-col items-center gap-2 pointer-events-none"></div>
 
@@ -222,6 +225,9 @@
   <main class="max-w-3xl mx-auto px-4 pt-3.5 space-y-4">
     <!-- Σύνοψη Μετακινήσεων -->
     <section id="summary-strip" class="grid grid-cols-3 gap-2.5"></section>
+
+    <!-- Ζυγαριά Οδηγών (MVP) & Μπάρα Προόδου -->
+    <section id="fun-dashboard-card" class="bg-[#fbf6ee] rounded-3xl border border-[#d9cab5] p-3.5 shadow-sm space-y-3"></section>
 
     <!-- Μπάρες Φίλτρων -->
     <section class="bg-[#fbf6ee] rounded-3xl border border-[#d9cab5] p-3.5 shadow-sm space-y-2.5">
@@ -671,6 +677,30 @@
     const NTFY_MIN_DELAY_SEC = 15;
     const NTFY_MAX_DELAY_SEC = 71 * 3600; // Όριο ntfy.sh: 72 ώρες (3 ημέρες)
 
+    const QUICK_PINGS = {
+      started: {
+        shortLabel: "🚗 Ξεκίνησα!",
+        tags: ["car"],
+        buildNotif: (role, act, child, legLabel) => `🚗 ${roleWithArticle(role, true)} ξεκίνησε για ${act.title} (${child.name} • ${legLabel})`,
+        buildPushTitle: (act, child) => `🚗 Ξεκίνησα! ${act.title} (${child.name})`,
+        buildPushMsg: (role, act, child, legLabel, timeStr) => `${roleWithArticle(role, true)} ξεκίνησε για το ${legLabel} στις ${timeStr}.`
+      },
+      traffic: {
+        shortLabel: "🚦 Κίνηση (+10')",
+        tags: ["vertical_traffic_light"],
+        buildNotif: (role, act, child) => `🚦 ${roleWithArticle(role, true)} έχει κίνηση (+10') • ${act.title} (${child.name})`,
+        buildPushTitle: (act) => `🚦 Κίνηση (+10') • ${act.title}`,
+        buildPushMsg: (role, act, child, legLabel, timeStr) => `${roleWithArticle(role, true)} ενημερώνει για καθυστέρηση ~10' στο ${legLabel} (${child.name}, ${timeStr}).`
+      },
+      ready: {
+        shortLabel: "🎒 Έτοιμα!",
+        tags: ["backpack"],
+        buildNotif: (role, act, child) => `🎒 ${roleWithArticle(role, true)}: Έτοιμα τα πράγματα για ${act.title} (${child.name})`,
+        buildPushTitle: (_act, child) => `🎒 Έτοιμα τα πράγματα! (${child.name})`,
+        buildPushMsg: (role, act, _child, legLabel, timeStr) => `${roleWithArticle(role, true)} ετοίμασε τα πράγματα για ${act.title} (${legLabel} στις ${timeStr}).`
+      }
+    };
+
     function generateFamilyCode() {
       const part = () => Math.random().toString(36).substring(2, 6);
       return `family-${part()}-${part()}`;
@@ -686,7 +716,8 @@
         completed: false,
         completedAt: null,
         reminderScheduledFor: null,
-        reminderRole: null
+        reminderRole: null,
+        lastPing: null
       };
     }
 
@@ -850,6 +881,9 @@
     let isSubmittingActivity = false;
     let isSyncingReminders = false;
     const inFlightReminders = new Set();
+    const busyLegKeys = new Set();
+    const quickPingCooldowns = new Map();
+    let confettiAnimId = null;
 
     // =========================================================
     // 4. ΒΟΗΘΗΤΙΚΕΣ ΣΥΝΑΡΤΗΣΕΙΣ
@@ -866,6 +900,9 @@
     }
     function roleAccusative(role) {
       return role === "dad" ? "τον Μπαμπά" : "τη Μαμά";
+    }
+    function roleToDative(role) {
+      return role === "dad" ? "στον Μπαμπά" : "στη Μαμά";
     }
     function roleEmoji(role) {
       return role === "dad" ? "👨" : "👩";
@@ -1001,6 +1038,103 @@
         el.style.transition = "opacity 0.25s ease";
         setTimeout(() => el.remove(), 260);
       }, 3600);
+    }
+
+    // =========================================================
+    // 4Β. ΚΟΜΦΕΤΙ (LIGHTWEIGHT CANVAS CELEBRATION)
+    // =========================================================
+    function launchConfetti() {
+      const canvas = document.getElementById("confetti-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      if (confettiAnimId) {
+        cancelAnimationFrame(confettiAnimId);
+        confettiAnimId = null;
+      }
+
+      canvas.classList.remove("hidden");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const palette = ["#1e4e68", "#9f2f4b", "#c25918", "#1f5c3a", "#d9a441", "#6d3b7d"];
+      const particles = Array.from({ length: 75 }, () => ({
+        x: canvas.width * (0.15 + Math.random() * 0.7),
+        y: -10 - Math.random() * 120,
+        w: 6 + Math.random() * 6,
+        h: 4 + Math.random() * 5,
+        vx: (Math.random() - 0.5) * 4.5,
+        vy: 2.8 + Math.random() * 3.8,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.18,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        opacity: 1
+      }));
+
+      const startTime = performance.now();
+      const duration = 2600;
+
+      function tick(now) {
+        const elapsed = now - startTime;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        let alive = 0;
+        for (const p of particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.06;
+          p.rot += p.vRot;
+          if (elapsed > duration - 700) {
+            p.opacity = Math.max(0, 1 - (elapsed - (duration - 700)) / 700);
+          }
+          if (p.y < canvas.height + 20 && p.opacity > 0.02) {
+            alive++;
+            ctx.save();
+            ctx.globalAlpha = p.opacity;
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          }
+        }
+
+        if (alive > 0 && elapsed < duration) {
+          confettiAnimId = requestAnimationFrame(tick);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          canvas.classList.add("hidden");
+          confettiAnimId = null;
+        }
+      }
+
+      confettiAnimId = requestAnimationFrame(tick);
+    }
+
+    function countPendingLegs() {
+      let count = 0;
+      state.activities.forEach((act) => {
+        if (act.cancelled) return;
+        ["dropoff", "pickup"].forEach((k) => {
+          const leg = act[k];
+          if (!leg.completed && (leg.status === "pending" || leg.status === "swap")) count++;
+        });
+      });
+      return count;
+    }
+
+    function isDayFullyCompleted(dayId) {
+      let total = 0;
+      let done = 0;
+      state.activities.forEach((act) => {
+        if (act.cancelled || act.day !== dayId) return;
+        ["dropoff", "pickup"].forEach((k) => {
+          total++;
+          if (act[k].completed) done++;
+        });
+      });
+      return total > 0 && done === total;
     }
 
     function updateSyncPill(status) {
@@ -1469,7 +1603,7 @@
         if (act.cancelled) return;
         ["dropoff", "pickup"].forEach((k) => {
           const leg = act[k];
-          if (leg.status === "pending" || leg.status === "swap") pending++;
+          if (!leg.completed && (leg.status === "pending" || leg.status === "swap")) pending++;
           else if (leg.status === "confirmed" && leg.assignee === "dad") dadCount++;
           else if (leg.status === "confirmed" && leg.assignee === "mom") momCount++;
         });
@@ -1487,6 +1621,98 @@
         <div class="bg-[#fbf6ee] rounded-2xl border border-[#d9cab5] p-3 shadow-sm text-center">
           <p class="text-[11px] font-bold text-[#6e5a4d]">👩 Μαμά</p>
           <p class="text-xl font-black text-[#9f2f4b]">${momCount}</p>
+        </div>
+      `;
+    }
+
+    function renderFunDashboard() {
+      const card = document.getElementById("fun-dashboard-card");
+      if (!card) return;
+
+      const todayId = new Date().getDay();
+      let dadCount = 0;
+      let momCount = 0;
+      let totalLegs = 0;
+      let completedLegs = 0;
+      let pendingLegs = 0;
+      let todayTotal = 0;
+      let todayCompleted = 0;
+
+      state.activities.forEach((act) => {
+        if (act.cancelled) return;
+        ["dropoff", "pickup"].forEach((k) => {
+          const leg = act[k];
+          totalLegs++;
+          if (leg.completed) completedLegs++;
+          if (!leg.completed && (leg.status === "pending" || leg.status === "swap")) pendingLegs++;
+          if (leg.status === "confirmed" && leg.assignee === "dad") dadCount++;
+          if (leg.status === "confirmed" && leg.assignee === "mom") momCount++;
+          if (act.day === todayId) {
+            todayTotal++;
+            if (leg.completed) todayCompleted++;
+          }
+        });
+      });
+
+      const totalParent = dadCount + momCount;
+      const dadPct = totalParent > 0 ? Math.round((dadCount / totalParent) * 100) : 50;
+      const momPct = totalParent > 0 ? 100 - dadPct : 50;
+
+      let mvpBadge = "🏁 Έτοιμοι στην αφετηρία!";
+      if (totalParent > 0) {
+        const diff = Math.abs(dadCount - momCount);
+        const leaderRole = dadCount > momCount ? "dad" : "mom";
+        const loserRole = leaderRole === "dad" ? "mom" : "dad";
+        if (diff === 0) {
+          mvpBadge = "⚖️ Απόλυτη Ισοπαλία! Ομάδα φωτιά";
+        } else if (diff === 1) {
+          mvpBadge = `🔥 Ντέρμπι! Προηγείται ${roleWithArticle(leaderRole)} (+1)`;
+        } else if (diff === 2) {
+          mvpBadge = `🚗 Σουμάχερ της Εβδομάδας: ${roleWithArticle(leaderRole, true)}!`;
+        } else {
+          mvpBadge = `🏆 MVP ${roleWithArticle(leaderRole, true)}! ☕ Κερνάει καφέ ${roleWithArticle(loserRole)}`;
+        }
+      }
+
+      const weekDonePct = totalLegs > 0 ? Math.round((completedLegs / totalLegs) * 100) : 0;
+      const allCovered = totalLegs > 0 && pendingLegs === 0;
+      const todayAllDone = todayTotal > 0 && todayCompleted === todayTotal;
+
+      card.innerHTML = `
+        <!-- Ζυγαριά Οδηγών -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-extrabold text-[#221a16]">⚖️ Ζυγαριά Οδηγών</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#fae8c3] text-[#6b3900] border border-[#d9a84e]">${escapeHtml(mvpBadge)}</span>
+          </div>
+          <div class="h-3 w-full rounded-full overflow-hidden flex bg-[#e5d8c5] border border-[#d4c3ac]">
+            <div class="h-full bg-[#1e4e68] transition-all duration-500" style="width:${dadPct}%"></div>
+            <div class="h-full bg-[#9f2f4b] transition-all duration-500" style="width:${momPct}%"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] font-extrabold">
+            <span class="text-[#1e4e68]">👨 Μπαμπάς ${totalParent > 0 ? `${dadPct}% (${dadCount})` : "0%"}</span>
+            <span class="text-[#9f2f4b]">${totalParent > 0 ? `(${momCount}) ${momPct}%` : "0%"} Μαμά 👩</span>
+          </div>
+        </div>
+
+        <!-- Μπάρα Προόδου Εβδομάδας & Σήμερα -->
+        <div class="pt-2.5 border-t border-[#e5d8c5] space-y-1.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-extrabold text-[#221a16]">
+              📈 Πρόοδος Εβδομάδας: <span class="text-[#1f5c3a]">${completedLegs}/${totalLegs}</span> (${weekDonePct}%)
+            </span>
+            <div class="flex items-center gap-1.5">
+              ${allCovered ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#e1f2e6] text-[#14532d] border border-[#7fbe95]">✨ 100% Καλυμμένο</span>` : ""}
+              ${todayTotal > 0 ? `
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${todayAllDone ? "bg-[#1f5c3a] text-[#fffaf2]" : "bg-[#ede3d4] text-[#4a3a30] border border-[#d4c3ac]"}">
+                  ${todayAllDone ? "🎉 Τέλος για σήμερα!" : `Σήμερα: ${todayCompleted}/${todayTotal}`}
+                </span>
+              ` : ""}
+            </div>
+          </div>
+          <div class="h-2.5 w-full rounded-full overflow-hidden bg-[#e5d8c5] border border-[#d4c3ac]">
+            <div class="h-full bg-gradient-to-r from-[#286646] to-[#1f5c3a] rounded-full transition-all duration-500" style="width:${weekDonePct}%"></div>
+          </div>
         </div>
       `;
     }
@@ -1597,18 +1823,36 @@
         if (isMine) {
           const doneBtnLabel = isDropoff ? "✅ Έφτασε" : "✅ Παραλήφθηκε";
           actionsHtml = `
-            <button type="button" data-leg-action="complete" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-              class="flex-1 py-2 px-2.5 rounded-xl bg-[#1f5c3a] hover:bg-[#164229] text-[#fffaf2] text-xs font-extrabold shadow-sm active:scale-95 transition">
-              ${doneBtnLabel}
-            </button>
-            <button type="button" data-leg-action="swap" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-              class="py-2 px-2.5 rounded-xl bg-[#fae5bd] hover:bg-[#f4d498] border border-[#d9a84e] text-[#6b3900] text-xs font-bold transition" title="Ζήτα αλλαγή">
-              🔄 Αλλαγή
-            </button>
-            <button type="button" data-leg-action="release" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-              class="py-2 px-2 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d4c3ac] text-[#5c4a3e] text-xs font-bold transition" title="Αποδέσμευση">
-              ✕
-            </button>
+            <div class="w-full space-y-1.5">
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-leg-action="complete" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
+                  class="flex-1 py-2 px-2.5 rounded-xl bg-[#1f5c3a] hover:bg-[#164229] text-[#fffaf2] text-xs font-extrabold shadow-sm active:scale-95 transition">
+                  ${doneBtnLabel}
+                </button>
+                <button type="button" data-leg-action="swap" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
+                  class="py-2 px-2.5 rounded-xl bg-[#fae5bd] hover:bg-[#f4d498] border border-[#d9a84e] text-[#6b3900] text-xs font-bold transition" title="Ζήτα αλλαγή">
+                  🔄 Αλλαγή
+                </button>
+                <button type="button" data-leg-action="release" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
+                  class="py-2 px-2 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d4c3ac] text-[#5c4a3e] text-xs font-bold transition" title="Αποδέσμευση">
+                  ✕
+                </button>
+              </div>
+              <div class="grid grid-cols-3 gap-1">
+                <button type="button" data-quick-ping="started" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
+                  class="py-1.5 px-1 rounded-lg bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#cbb89e] text-[#143d52] text-[10px] font-extrabold active:scale-95 transition truncate">
+                  🚗 Ξεκίνησα
+                </button>
+                <button type="button" data-quick-ping="traffic" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
+                  class="py-1.5 px-1 rounded-lg bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#cbb89e] text-[#9a3412] text-[10px] font-extrabold active:scale-95 transition truncate">
+                  🚦 Κίνηση +10'
+                </button>
+                <button type="button" data-quick-ping="ready" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
+                  class="py-1.5 px-1 rounded-lg bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#cbb89e] text-[#14532d] text-[10px] font-extrabold active:scale-95 transition truncate">
+                  🎒 Έτοιμα
+                </button>
+              </div>
+            </div>
           `;
         } else {
           actionsHtml = `
@@ -1664,11 +1908,13 @@
             🙋 Εγώ
           </button>
           <button type="button" data-leg-action="release" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-            class="py-1.5 px-2 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d4c3ac] text-[#5c4a3e] text-[11px] font-bold transition" title="Επαναφορά">
+            class="py-1.5 px-2 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d4c3ac] text-[#5c4a3e] text-[11px] font-bold transition" title="Αποδέσμευση">
             ✕
           </button>
         `;
       }
+
+      const showLastPing = !leg.completed && leg.status === "confirmed" && leg.lastPing && leg.lastPing.label;
 
       return `
         <div class="rounded-2xl border p-2.5 space-y-2 ${boxClass}">
@@ -1679,6 +1925,12 @@
             </div>
             <div>${statusHtml}</div>
           </div>
+          ${showLastPing ? `
+            <div class="text-[11px] font-bold text-[#3b0764] bg-[#ede2f5] border border-[#c9a8e6] rounded-xl px-2.5 py-1 flex items-center justify-between gap-2">
+              <span class="truncate">⚡ ${escapeHtml(leg.lastPing.label)}</span>
+              <span class="font-mono text-[10px] text-[#581c87] flex-shrink-0">${escapeHtml(leg.lastPing.time || "")}</span>
+            </div>
+          ` : ""}
           ${hasConflict ? `
             <div class="text-[11px] font-extrabold text-[#8f1d14] bg-[#fbd5ce] border border-[#d96152] rounded-xl px-2.5 py-1">
               ⚠️ Σύγκρουση ωραρίου! ${roleWithArticle(leg.assignee, true)} έχει κι άλλη μετακίνηση την ίδια ώρα.
@@ -1842,6 +2094,7 @@
       updatePushPill();
       renderNextTripWidget();
       renderSummaryStrip();
+      renderFunDashboard();
       renderFilters();
       renderSchedule();
     }
@@ -2209,6 +2462,52 @@
 
     // Ενέργειες στη λίστα δραστηριοτήτων
     document.getElementById("schedule-container").addEventListener("click", async (e) => {
+      const pingBtn = e.target.closest("[data-quick-ping]");
+      if (pingBtn) {
+        if (!ensureConnected()) return;
+        const pingType = pingBtn.dataset.quickPing;
+        const actId = pingBtn.dataset.actId;
+        const legKey = pingBtn.dataset.legKey;
+        const pingCfg = QUICK_PINGS[pingType];
+        const act = state.activities.find(a => a.id === actId);
+        if (!pingCfg || !act) return;
+
+        const leg = act[legKey];
+        if (!leg || leg.completed || leg.status !== "confirmed") return;
+
+        const cooldownKey = `${actId}:${legKey}:${pingType}`;
+        const lastTs = quickPingCooldowns.get(cooldownKey) || 0;
+        if (Date.now() - lastTs < 5000) {
+          showToast("Η ενημέρωση μόλις στάλθηκε!", "info");
+          return;
+        }
+        quickPingCooldowns.set(cooldownKey, Date.now());
+
+        const child = getChild(act.childId);
+        const legLabel = legKey === "dropoff" ? "Πήγαινε" : "Έλα";
+        const timeStr = legKey === "dropoff" ? act.startTime : act.endTime;
+        const recipient = otherRole(currentRole);
+
+        pingBtn.disabled = true;
+        try {
+          leg.lastPing = { label: pingCfg.shortLabel, time: nowTimeStr() };
+          const notifText = pingCfg.buildNotif(currentRole, act, child, legLabel);
+          const ok = await saveToCloud(notifText, {
+            targetRole: recipient,
+            title: pingCfg.buildPushTitle(act, child),
+            message: pingCfg.buildPushMsg(currentRole, act, child, legLabel, timeStr),
+            priority: 4,
+            tags: pingCfg.tags
+          });
+          if (ok) {
+            showToast(`Στάλθηκε ${roleToDative(recipient)}: ${pingCfg.shortLabel}`, "success");
+          }
+        } finally {
+          pingBtn.disabled = false;
+        }
+        return;
+      }
+
       const legBtn = e.target.closest("[data-leg-action]");
       if (legBtn) {
         const action = legBtn.dataset.legAction;
@@ -2233,87 +2532,116 @@
 
         if (!ensureConnected()) return;
 
-        if (action === "claim") {
-          leg.status = "confirmed";
-          leg.assignee = currentRole;
-          leg.otherName = "";
-          leg.assignedBy = currentRole;
-          leg.updatedAt = nowTimeStr();
-          leg.completed = false;
-          leg.completedAt = null;
-          leg.reminderScheduledFor = null;
-          leg.reminderRole = null;
+        const busyKey = `${actId}:${legKey}`;
+        if (busyLegKeys.has(busyKey)) return;
+        busyLegKeys.add(busyKey);
+        legBtn.disabled = true;
 
-          const remRes = await scheduleLegReminder(act, legKey);
+        try {
+          if (action === "claim") {
+            const prevPending = countPendingLegs();
+            leg.status = "confirmed";
+            leg.assignee = currentRole;
+            leg.otherName = "";
+            leg.assignedBy = currentRole;
+            leg.updatedAt = nowTimeStr();
+            leg.completed = false;
+            leg.completedAt = null;
+            leg.reminderScheduledFor = null;
+            leg.reminderRole = null;
+            leg.lastPing = null;
 
-          const msg = `${roleEmoji(currentRole)} ${roleWithArticle(currentRole, true)} ανέλαβε: ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
-          const ok = await saveToCloud(msg, {
-            targetRole: recipient,
-            title: `✅ Ανάληψη: ${act.title} (${child.name})`,
-            message: `${roleWithArticle(currentRole, true)} ανέλαβε το ${legLabel} στις ${timeStr}.`,
-            priority: 4,
-            tags: ["white_check_mark"]
-          });
-          if (ok) {
-            if (remRes.reason === "scheduled" || remRes.reason === "already_scheduled") {
-              showToast(`Ανέλαβες το ${legLabel} (${act.title}) + ⏰ Υπενθύμιση 10' πριν!`, "success");
-            } else if (remRes.reason === "too_far") {
-              showToast(`Ανέλαβες το ${legLabel} (${act.title})! Η υπενθύμιση -10λ θα ενεργοποιηθεί εντός 3 ημερών.`, "success");
-            } else {
-              showToast(`Ανέλαβες το ${legLabel} (${act.title})!`, "success");
+            const remRes = await scheduleLegReminder(act, legKey);
+            const freshAct = state.activities.find(a => a.id === actId);
+            if (freshAct && freshAct !== act) freshAct[legKey] = { ...leg };
+
+            const msg = `${roleEmoji(currentRole)} ${roleWithArticle(currentRole, true)} ανέλαβε: ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
+            const ok = await saveToCloud(msg, {
+              targetRole: recipient,
+              title: `✅ Ανάληψη: ${act.title} (${child.name})`,
+              message: `${roleWithArticle(currentRole, true)} ανέλαβε το ${legLabel} στις ${timeStr}.`,
+              priority: 4,
+              tags: ["white_check_mark"]
+            });
+            if (ok) {
+              if (prevPending > 0 && countPendingLegs() === 0) {
+                launchConfetti();
+                showToast("🎉 Όλο το πρόγραμμα της εβδομάδας καλύφθηκε 100%!", "success");
+              } else if (remRes.reason === "scheduled" || remRes.reason === "already_scheduled") {
+                showToast(`Ανέλαβες το ${legLabel} (${act.title}) + ⏰ Υπενθύμιση 10' πριν!`, "success");
+              } else if (remRes.reason === "too_far") {
+                showToast(`Ανέλαβες το ${legLabel} (${act.title})! Η υπενθύμιση -10λ θα ενεργοποιηθεί εντός 3 ημερών.`, "success");
+              } else {
+                showToast(`Ανέλαβες το ${legLabel} (${act.title})!`, "success");
+              }
             }
-          }
-        } else if (action === "swap") {
-          leg.status = "swap";
-          leg.assignee = currentRole;
-          leg.updatedAt = nowTimeStr();
-          leg.reminderScheduledFor = null;
-          leg.reminderRole = null;
+          } else if (action === "swap") {
+            leg.status = "swap";
+            leg.assignee = currentRole;
+            leg.updatedAt = nowTimeStr();
+            leg.reminderScheduledFor = null;
+            leg.reminderRole = null;
+            leg.lastPing = null;
 
-          const msg = `🔄 ${roleWithArticle(currentRole, true)} ζητά αλλαγή: ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
-          const ok = await saveToCloud(msg, {
-            targetRole: recipient,
-            title: `🔄 Αίτημα Αλλαγής! ${act.title}`,
-            message: `${roleWithArticle(currentRole, true)} δεν προλαβαίνει το ${legLabel} (${child.name}) στις ${timeStr}. Μπορείς εσύ;`,
-            priority: 5,
-            tags: ["rotating_light"]
-          });
-          if (ok) showToast("Στάλθηκε αίτημα αλλαγής!", "warning");
-        } else if (action === "cancel-swap") {
-          leg.status = "confirmed";
-          leg.updatedAt = nowTimeStr();
-          await scheduleLegReminder(act, legKey);
-          const msg = `${roleEmoji(currentRole)} ${roleWithArticle(currentRole, true)} τελικά προλαβαίνει: ${legLabel} • ${act.title} (${timeStr})`;
-          const ok = await saveToCloud(msg, {
-            targetRole: recipient,
-            title: "✅ Ακυρώθηκε το αίτημα αλλαγής",
-            message: `${roleWithArticle(currentRole, true)} θα κάνει κανονικά το ${legLabel} (${act.title} στις ${timeStr}).`,
-            priority: 4,
-            tags: ["ok_hand"]
-          });
-          if (ok) showToast("Το αίτημα αλλαγής ακυρώθηκε.", "info");
-        } else if (action === "complete") {
-          leg.completed = true;
-          leg.completedAt = nowTimeStr();
-          const verb = legKey === "dropoff" ? "έφτασε" : "παραλήφθηκε";
-          const msg = `✅ ${child.name} ${verb}! (${act.title} • ${legLabel})`;
-          const ok = await saveToCloud(msg, {
-            targetRole: recipient,
-            title: `✅ ${child.name} ${verb}!`,
-            message: `${act.title} (${legLabel} στις ${timeStr}) ολοκληρώθηκε στις ${leg.completedAt}.`,
-            priority: 4,
-            tags: ["tada"]
-          });
-          if (ok) showToast(`${child.name} ${verb}!`, "success");
-        } else if (action === "uncomplete") {
-          leg.completed = false;
-          leg.completedAt = null;
-          await saveToCloud();
-        } else if (action === "release") {
-          act[legKey] = createEmptyLeg();
-          const msg = `⏳ Επαναφορά σε εκκρεμότητα: ${legLabel} • ${act.title} (${child.name})`;
-          const ok = await saveToCloud(msg);
-          if (ok) showToast("Επανήλθε σε εκκρεμότητα.", "info");
+            const msg = `🔄 ${roleWithArticle(currentRole, true)} ζητά αλλαγή: ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
+            const ok = await saveToCloud(msg, {
+              targetRole: recipient,
+              title: `🔄 Αίτημα Αλλαγής! ${act.title}`,
+              message: `${roleWithArticle(currentRole, true)} δεν προλαβαίνει το ${legLabel} (${child.name}) στις ${timeStr}. Μπορείς εσύ;`,
+              priority: 5,
+              tags: ["rotating_light"]
+            });
+            if (ok) showToast("Στάλθηκε αίτημα αλλαγής!", "warning");
+          } else if (action === "cancel-swap") {
+            leg.status = "confirmed";
+            leg.updatedAt = nowTimeStr();
+            await scheduleLegReminder(act, legKey);
+            const freshAct = state.activities.find(a => a.id === actId);
+            if (freshAct && freshAct !== act) freshAct[legKey] = { ...leg };
+            const msg = `${roleEmoji(currentRole)} ${roleWithArticle(currentRole, true)} τελικά προλαβαίνει: ${legLabel} • ${act.title} (${timeStr})`;
+            const ok = await saveToCloud(msg, {
+              targetRole: recipient,
+              title: "✅ Ακυρώθηκε το αίτημα αλλαγής",
+              message: `${roleWithArticle(currentRole, true)} θα κάνει κανονικά το ${legLabel} (${act.title} στις ${timeStr}).`,
+              priority: 4,
+              tags: ["ok_hand"]
+            });
+            if (ok) showToast("Το αίτημα αλλαγής ακυρώθηκε.", "info");
+          } else if (action === "complete") {
+            leg.completed = true;
+            leg.completedAt = nowTimeStr();
+            leg.lastPing = null;
+            const verb = legKey === "dropoff" ? "έφτασε" : "παραλήφθηκε";
+            const msg = `✅ ${child.name} ${verb}! (${act.title} • ${legLabel})`;
+            const ok = await saveToCloud(msg, {
+              targetRole: recipient,
+              title: `✅ ${child.name} ${verb}!`,
+              message: `${act.title} (${legLabel} στις ${timeStr}) ολοκληρώθηκε στις ${leg.completedAt}.`,
+              priority: 4,
+              tags: ["tada"]
+            });
+            if (ok) {
+              if (isDayFullyCompleted(act.day)) {
+                launchConfetti();
+                showToast("🎉 Μπράβο! Ολοκληρώθηκαν όλες οι μετακινήσεις της ημέρας!", "success");
+              } else {
+                showToast(`${child.name} ${verb}!`, "success");
+              }
+            }
+          } else if (action === "uncomplete") {
+            leg.completed = false;
+            leg.completedAt = null;
+            const ok = await saveToCloud();
+            if (ok) syncUpcomingReminders();
+          } else if (action === "release") {
+            act[legKey] = createEmptyLeg();
+            const msg = `⏳ Επαναφορά σε εκκρεμότητα: ${legLabel} • ${act.title} (${child.name})`;
+            const ok = await saveToCloud(msg);
+            if (ok) showToast("Επανήλθε σε εκκρεμότητα.", "info");
+          }
+        } finally {
+          busyLegKeys.delete(busyKey);
+          legBtn.disabled = false;
         }
         return;
       }
@@ -2372,6 +2700,7 @@
       const child = getChild(act.childId);
       const legLabel = legKey === "dropoff" ? "Πήγαινε" : "Έλα";
       const timeStr = legKey === "dropoff" ? act.startTime : act.endTime;
+      const prevPending = countPendingLegs();
 
       leg.status = "other";
       leg.assignee = null;
@@ -2382,6 +2711,7 @@
       leg.completedAt = null;
       leg.reminderScheduledFor = null;
       leg.reminderRole = null;
+      leg.lastPing = null;
 
       const msg = `👴 ${leg.otherName} θα κάνει το ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
       const ok = await saveToCloud(msg, {
@@ -2393,7 +2723,12 @@
       });
       if (ok) {
         closeModal("other-modal");
-        showToast(`Ανατέθηκε σε: ${leg.otherName}`, "success");
+        if (prevPending > 0 && countPendingLegs() === 0) {
+          launchConfetti();
+          showToast("🎉 Όλο το πρόγραμμα της εβδομάδας καλύφθηκε 100%!", "success");
+        } else {
+          showToast(`Ανατέθηκε σε: ${leg.otherName}`, "success");
+        }
       }
     }
 
@@ -2482,6 +2817,7 @@
             act[k].completedAt = null;
             act[k].reminderScheduledFor = null;
             act[k].reminderRole = null;
+            act[k].lastPing = null;
           }
         });
       });
@@ -2694,7 +3030,11 @@
       const btn = e.target.closest("[data-delete-pin]");
       if (!btn) return;
       if (!ensureConnected()) return;
-      state.pins = state.pins.filter(p => p.id !== btn.dataset.deletePin);
+      const deletedPinId = btn.dataset.deletePin;
+      state.pins = state.pins.filter(p => p.id !== deletedPinId);
+      state.activities.forEach((act) => {
+        if (act.pinId === deletedPinId) act.pinId = "";
+      });
       const ok = await saveToCloud();
       if (ok) {
         renderPinsSettings();
@@ -2742,9 +3082,20 @@
         showToast("Βάλε έναν μυστικό κωδικό οικογένειας.", "warning");
         return;
       }
+      const codeChanged = state.pushSettings?.familyCode !== familyCode;
       document.getElementById("push-family-code").value = familyCode;
       updateTopicDisplays();
       state.pushSettings = { enabled, reminder10m, familyCode };
+
+      if (codeChanged) {
+        state.activities.forEach((act) => {
+          ["dropoff", "pickup"].forEach((k) => {
+            act[k].reminderScheduledFor = null;
+            act[k].reminderRole = null;
+          });
+        });
+      }
+
       const ok = await saveToCloud();
       if (ok) {
         updatePushPill();
@@ -2786,6 +3137,7 @@
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
         renderNextTripWidget();
+        renderFunDashboard();
         renderFilters();
         renderSchedule();
         syncUpcomingReminders();
