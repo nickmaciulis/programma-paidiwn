@@ -665,12 +665,14 @@
     ];
 
     const COLOR_PALETTE = [
-      { id: "blue", label: "Πετρόλ Μπλε", hex: "#1e4e68", bg: "bg-[#dfeef4]", text: "text-[#143d52]", border: "border-[#96c4d4]", ring: "ring-[#1e4e68]" },
-      { id: "emerald", label: "Πράσινο Δάσους", hex: "#286646", bg: "bg-[#e1f1e7]", text: "text-[#174a30]", border: "border-[#8ec2a3]", ring: "ring-[#286646]" },
-      { id: "violet", label: "Δαμασκηνί", hex: "#6d3b7d", bg: "bg-[#efe4f5]", text: "text-[#4c1d63]", border: "border-[#c6a3d9]", ring: "ring-[#6d3b7d]" },
-      { id: "rose", label: "Βαθύ Κόκκινο", hex: "#a62c4b", bg: "bg-[#fae3e8]", text: "text-[#781832]", border: "border-[#de9cab]", ring: "ring-[#a62c4b]" },
-      { id: "amber", label: "Τερακότα", hex: "#c25918", bg: "bg-[#fcebd9]", text: "text-[#7c2d06]", border: "border-[#e3aa78]", ring: "ring-[#c25918]" },
-      { id: "cyan", label: "Τυρκουάζ", hex: "#0f766e", bg: "bg-[#dff2ef]", text: "text-[#11524c]", border: "border-[#84c5bd]", ring: "ring-[#0f766e]" }
+      { id: "blue", label: "Ηλεκτρίκ Μπλε", hex: "#2563eb", pillText: "#ffffff", bg: "bg-[#dbeafe]", text: "text-[#1d4ed8]", border: "border-[#60a5fa]", ring: "ring-[#2563eb]" },
+      { id: "emerald", label: "Ζωηρό Λάιμ", hex: "#84cc16", pillText: "#1a2e05", bg: "bg-[#ecfccb]", text: "text-[#365314]", border: "border-[#a3e635]", ring: "ring-[#65a30d]" },
+      { id: "rose", label: "Ζωντανό Φούξια", hex: "#db2777", pillText: "#ffffff", bg: "bg-[#fce7f3]", text: "text-[#9d174d]", border: "border-[#f472b6]", ring: "ring-[#db2777]" },
+      { id: "cyan", label: "Ηλεκτρίκ Τυρκουάζ", hex: "#06b6d4", pillText: "#062c33", bg: "bg-[#cffafe]", text: "text-[#0e7490]", border: "border-[#22d3ee]", ring: "ring-[#06b6d4]" },
+      { id: "amber", label: "Ηλιόλουστο Κίτρινο", hex: "#facc15", pillText: "#291d03", bg: "bg-[#fef9c3]", text: "text-[#854d0e]", border: "border-[#facc15]", ring: "ring-[#eab308]" },
+      { id: "violet", label: "Έντονο Βιολετί", hex: "#7c3aed", pillText: "#ffffff", bg: "bg-[#ede9fe]", text: "text-[#5b21b6]", border: "border-[#a78bfa]", ring: "ring-[#7c3aed]" },
+      { id: "orange", label: "Ζωηρό Πορτοκαλί", hex: "#f97316", pillText: "#ffffff", bg: "bg-[#ffedd5]", text: "text-[#c2410c]", border: "border-[#fb923c]", ring: "ring-[#f97316]" },
+      { id: "indigo", label: "Ρουαγιάλ Ινδικό", hex: "#4f46e5", pillText: "#ffffff", bg: "bg-[#e0e7ff]", text: "text-[#3730a3]", border: "border-[#818cf8]", ring: "ring-[#4f46e5]" }
     ];
 
     const REMINDER_LEAD_MINUTES = 10;
@@ -879,6 +881,7 @@
     let selectedFormDays = new Set([1]);
     let isEditingActivity = false;
     let isSubmittingActivity = false;
+    let isModalActionBusy = false;
     let isSyncingReminders = false;
     const inFlightReminders = new Set();
     const busyLegKeys = new Set();
@@ -1249,6 +1252,12 @@
         if (ok) {
           leg.reminderScheduledFor = reminderTs;
           leg.reminderRole = leg.assignee;
+          const freshAct = state.activities.find(a => a.id === act.id);
+          if (freshAct && freshAct[legKey] && freshAct[legKey] !== leg &&
+              freshAct[legKey].status === "confirmed" && freshAct[legKey].assignee === leg.assignee) {
+            freshAct[legKey].reminderScheduledFor = reminderTs;
+            freshAct[legKey].reminderRole = leg.assignee;
+          }
           return { scheduled: true, reason: "scheduled", reminderTs };
         }
         return { scheduled: false, reason: "network_error" };
@@ -1729,8 +1738,8 @@
         ...state.children.map((c) => {
           const cm = getColorMeta(c.color);
           const active = filters.childId === c.id;
-          return `<button type="button" data-filter-child="${escapeHtml(c.id)}" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${active ? "bg-[#241b16] text-[#fffaf2] shadow-sm" : `${cm.bg} ${cm.text} border ${cm.border}`}">
-            <span class="w-2 h-2 rounded-full" style="background:${cm.hex}"></span>
+          return `<button type="button" data-filter-child="${escapeHtml(c.id)}" ${active ? `style="background:${cm.hex}; color:${cm.pillText}"` : ""} class="px-3 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap transition flex items-center gap-1.5 ${active ? "shadow-sm ring-2 ring-offset-1 ring-offset-[#fbf6ee] ring-[#241b16]" : `${cm.bg} ${cm.text} border ${cm.border}`}">
+            <span class="w-2.5 h-2.5 rounded-full border border-black/15" style="background:${active ? cm.pillText : cm.hex}"></span>
             <span>${escapeHtml(c.name)}</span>
           </button>`;
         })
@@ -1952,7 +1961,8 @@
 
         if (filters.status === "pending") {
           if (act.cancelled) return false;
-          return act.dropoff.status === "pending" || act.pickup.status === "pending" || act.dropoff.status === "swap" || act.pickup.status === "swap";
+          return (!act.dropoff.completed && (act.dropoff.status === "pending" || act.dropoff.status === "swap")) ||
+                 (!act.pickup.completed && (act.pickup.status === "pending" || act.pickup.status === "swap"));
         }
         if (filters.status === "mine") {
           if (act.cancelled) return false;
@@ -1960,7 +1970,8 @@
         }
         if (filters.status === "swap") {
           if (act.cancelled) return false;
-          return act.dropoff.status === "swap" || act.pickup.status === "swap";
+          return (!act.dropoff.completed && act.dropoff.status === "swap") ||
+                 (!act.pickup.completed && act.pickup.status === "swap");
         }
         return true;
       });
@@ -1996,14 +2007,14 @@
 
           return `
             <article class="bg-[#fbf6ee] rounded-3xl border border-[#d6c5ae] shadow-sm overflow-hidden ${act.cancelled ? "opacity-75" : ""}">
-              <div class="h-2 w-full" style="background:${cm.hex}"></div>
+              <div class="h-2.5 w-full" style="background:${cm.hex}"></div>
               <div class="p-4 space-y-3">
                 <!-- Πάνω σειρά κάρτας -->
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0 space-y-1">
                     <div class="flex items-center gap-2 flex-wrap">
-                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${cm.bg} ${cm.text} border ${cm.border}">
-                        <span class="w-1.5 h-1.5 rounded-full" style="background:${cm.hex}"></span>
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold shadow-sm" style="background:${cm.hex}; color:${cm.pillText}">
+                        <span class="w-1.5 h-1.5 rounded-full opacity-90" style="background:${cm.pillText}"></span>
                         ${escapeHtml(child.name)}
                       </span>
                       <span class="text-xs font-mono font-bold text-[#665246]">
@@ -2690,45 +2701,50 @@
 
     // Modal: Ανάθεση σε Άλλον
     async function confirmAssignOther(name) {
-      if (!activeOtherTarget || !name.trim()) return;
+      if (isModalActionBusy || !activeOtherTarget || !name.trim()) return;
       if (!ensureConnected()) return;
 
       const act = state.activities.find(a => a.id === activeOtherTarget.actId);
       if (!act) return;
-      const legKey = activeOtherTarget.legKey;
-      const leg = act[legKey];
-      const child = getChild(act.childId);
-      const legLabel = legKey === "dropoff" ? "Πήγαινε" : "Έλα";
-      const timeStr = legKey === "dropoff" ? act.startTime : act.endTime;
-      const prevPending = countPendingLegs();
+      isModalActionBusy = true;
+      try {
+        const legKey = activeOtherTarget.legKey;
+        const leg = act[legKey];
+        const child = getChild(act.childId);
+        const legLabel = legKey === "dropoff" ? "Πήγαινε" : "Έλα";
+        const timeStr = legKey === "dropoff" ? act.startTime : act.endTime;
+        const prevPending = countPendingLegs();
 
-      leg.status = "other";
-      leg.assignee = null;
-      leg.otherName = name.trim();
-      leg.assignedBy = currentRole;
-      leg.updatedAt = nowTimeStr();
-      leg.completed = false;
-      leg.completedAt = null;
-      leg.reminderScheduledFor = null;
-      leg.reminderRole = null;
-      leg.lastPing = null;
+        leg.status = "other";
+        leg.assignee = null;
+        leg.otherName = name.trim();
+        leg.assignedBy = currentRole;
+        leg.updatedAt = nowTimeStr();
+        leg.completed = false;
+        leg.completedAt = null;
+        leg.reminderScheduledFor = null;
+        leg.reminderRole = null;
+        leg.lastPing = null;
 
-      const msg = `👴 ${leg.otherName} θα κάνει το ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
-      const ok = await saveToCloud(msg, {
-        targetRole: otherRole(currentRole),
-        title: `👴 Ανάθεση σε ${leg.otherName}`,
-        message: `${act.title} (${child.name}) — ${legLabel} στις ${timeStr} (καταχωρήθηκε από ${roleAccusative(currentRole)}).`,
-        priority: 4,
-        tags: ["family"]
-      });
-      if (ok) {
-        closeModal("other-modal");
-        if (prevPending > 0 && countPendingLegs() === 0) {
-          launchConfetti();
-          showToast("🎉 Όλο το πρόγραμμα της εβδομάδας καλύφθηκε 100%!", "success");
-        } else {
-          showToast(`Ανατέθηκε σε: ${leg.otherName}`, "success");
+        const msg = `👴 ${leg.otherName} θα κάνει το ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
+        const ok = await saveToCloud(msg, {
+          targetRole: otherRole(currentRole),
+          title: `👴 Ανάθεση σε ${leg.otherName}`,
+          message: `${act.title} (${child.name}) — ${legLabel} στις ${timeStr} (καταχωρήθηκε από ${roleAccusative(currentRole)}).`,
+          priority: 4,
+          tags: ["family"]
+        });
+        if (ok) {
+          closeModal("other-modal");
+          if (prevPending > 0 && countPendingLegs() === 0) {
+            launchConfetti();
+            showToast("🎉 Όλο το πρόγραμμα της εβδομάδας καλύφθηκε 100%!", "success");
+          } else {
+            showToast(`Ανατέθηκε σε: ${leg.otherName}`, "success");
+          }
         }
+      } finally {
+        isModalActionBusy = false;
       }
     }
 
@@ -2746,29 +2762,34 @@
 
     // Modal: Ακύρωση για αυτή την εβδομάδα
     async function confirmCancelActivity(reason) {
-      if (!activeCancelTarget) return;
+      if (isModalActionBusy || !activeCancelTarget) return;
       if (!ensureConnected()) return;
 
       const act = state.activities.find(a => a.id === activeCancelTarget);
       if (!act) return;
-      act.cancelled = true;
-      act.cancelReason = reason.trim() || "Ακυρώθηκε για αυτή την εβδομάδα";
-      act.dropoff.reminderScheduledFor = null;
-      act.dropoff.reminderRole = null;
-      act.pickup.reminderScheduledFor = null;
-      act.pickup.reminderRole = null;
-      const child = getChild(act.childId);
+      isModalActionBusy = true;
+      try {
+        act.cancelled = true;
+        act.cancelReason = reason.trim() || "Ακυρώθηκε για αυτή την εβδομάδα";
+        act.dropoff.reminderScheduledFor = null;
+        act.dropoff.reminderRole = null;
+        act.pickup.reminderScheduledFor = null;
+        act.pickup.reminderRole = null;
+        const child = getChild(act.childId);
 
-      const ok = await saveToCloud(`🌧️ Ακυρώθηκε: ${act.title} (${child.name}) — ${act.cancelReason}`, {
-        targetRole: otherRole(currentRole),
-        title: `🌧️ Ακύρωση: ${act.title} (${child.name})`,
-        message: `Λόγος: ${act.cancelReason} (ενημέρωση από ${roleAccusative(currentRole)}).`,
-        priority: 4,
-        tags: ["cloud_with_rain"]
-      });
-      if (ok) {
-        closeModal("cancel-modal");
-        showToast("Η δραστηριότητα ακυρώθηκε για αυτή την εβδομάδα.", "info");
+        const ok = await saveToCloud(`🌧️ Ακυρώθηκε: ${act.title} (${child.name}) — ${act.cancelReason}`, {
+          targetRole: otherRole(currentRole),
+          title: `🌧️ Ακύρωση: ${act.title} (${child.name})`,
+          message: `Λόγος: ${act.cancelReason} (ενημέρωση από ${roleAccusative(currentRole)}).`,
+          priority: 4,
+          tags: ["cloud_with_rain"]
+        });
+        if (ok) {
+          closeModal("cancel-modal");
+          showToast("Η δραστηριότητα ακυρώθηκε για αυτή την εβδομάδα.", "info");
+        }
+      } finally {
+        isModalActionBusy = false;
       }
     }
 
@@ -2781,15 +2802,20 @@
 
     // Modal: Διαγραφή
     document.getElementById("btn-confirm-delete").addEventListener("click", async () => {
-      if (!activeDeleteTarget) return;
+      if (isModalActionBusy || !activeDeleteTarget) return;
       if (!ensureConnected()) return;
 
-      const act = state.activities.find(a => a.id === activeDeleteTarget);
-      state.activities = state.activities.filter(a => a.id !== activeDeleteTarget);
-      const ok = await saveToCloud(act ? `🗑️ Διαγράφηκε: ${act.title}` : null);
-      if (ok) {
-        closeModal("delete-modal");
-        showToast("Η δραστηριότητα διαγράφηκε.", "info");
+      isModalActionBusy = true;
+      try {
+        const act = state.activities.find(a => a.id === activeDeleteTarget);
+        state.activities = state.activities.filter(a => a.id !== activeDeleteTarget);
+        const ok = await saveToCloud(act ? `🗑️ Διαγράφηκε: ${act.title}` : null);
+        if (ok) {
+          closeModal("delete-modal");
+          showToast("Η δραστηριότητα διαγράφηκε.", "info");
+        }
+      } finally {
+        isModalActionBusy = false;
       }
     });
 
