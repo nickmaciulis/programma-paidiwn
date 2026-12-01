@@ -872,7 +872,8 @@
     let lastRemoteNotifId = null;
     let hasReceivedInitialSnapshot = false;
     let isCloudConnected = false;
-    let filters = { childId: "all", status: "all", day: "all" };
+    let lastAutoDay = new Date().getDay();
+    let filters = { childId: "all", status: "all", day: String(lastAutoDay) };
     let activeOtherTarget = null;
     let activeCancelTarget = null;
     let activeDeleteTarget = null;
@@ -1298,10 +1299,12 @@
     // 6. FIREBASE REALTIME SYNC
     // =========================================================
     function normalizeLeg(leg) {
-      return {
+      const merged = {
         ...createEmptyLeg(),
         ...(leg && typeof leg === "object" ? leg : {})
       };
+      if (!merged.status) merged.status = "pending";
+      return merged;
     }
 
     function normalizeState(raw) {
@@ -2822,37 +2825,43 @@
     // Modal: Νέα Εβδομάδα
     document.getElementById("btn-new-week").addEventListener("click", () => openModal("new-week-modal"));
     document.getElementById("btn-confirm-new-week").addEventListener("click", async () => {
+      if (isModalActionBusy) return;
       if (!ensureConnected()) return;
 
-      const rComp = document.getElementById("nw-reset-completed").checked;
-      const rCanc = document.getElementById("nw-reset-cancelled").checked;
-      const rAssg = document.getElementById("nw-reset-assignments").checked;
-      const rNote = document.getElementById("nw-reset-notes").checked;
+      isModalActionBusy = true;
+      try {
+        const rComp = document.getElementById("nw-reset-completed").checked;
+        const rCanc = document.getElementById("nw-reset-cancelled").checked;
+        const rAssg = document.getElementById("nw-reset-assignments").checked;
+        const rNote = document.getElementById("nw-reset-notes").checked;
 
-      state.activities.forEach((act) => {
-        if (rCanc) {
-          act.cancelled = false;
-          act.cancelReason = "";
-        }
-        if (rNote) act.note = "";
-        ["dropoff", "pickup"].forEach((k) => {
-          if (rAssg) {
-            act[k] = createEmptyLeg();
-          } else if (rComp) {
-            act[k].completed = false;
-            act[k].completedAt = null;
-            act[k].reminderScheduledFor = null;
-            act[k].reminderRole = null;
-            act[k].lastPing = null;
+        state.activities.forEach((act) => {
+          if (rCanc) {
+            act.cancelled = false;
+            act.cancelReason = "";
           }
+          if (rNote) act.note = "";
+          ["dropoff", "pickup"].forEach((k) => {
+            if (rAssg) {
+              act[k] = createEmptyLeg();
+            } else if (rComp) {
+              act[k].completed = false;
+              act[k].completedAt = null;
+              act[k].reminderScheduledFor = null;
+              act[k].reminderRole = null;
+              act[k].lastPing = null;
+            }
+          });
         });
-      });
 
-      const ok = await saveToCloud(`🔄 ${roleWithArticle(currentRole, true)} ετοίμασε το πρόγραμμα για τη Νέα Εβδομάδα!`);
-      if (ok) {
-        closeModal("new-week-modal");
-        showToast("Έτοιμο για τη νέα εβδομάδα!", "success");
-        syncUpcomingReminders();
+        const ok = await saveToCloud(`🔄 ${roleWithArticle(currentRole, true)} ετοίμασε το πρόγραμμα για τη Νέα Εβδομάδα!`);
+        if (ok) {
+          closeModal("new-week-modal");
+          showToast("Έτοιμο για τη νέα εβδομάδα!", "success");
+          syncUpcomingReminders();
+        }
+      } finally {
+        isModalActionBusy = false;
       }
     });
 
@@ -3154,14 +3163,32 @@
     // =========================================================
     // 13. ΕΚΚΙΝΗΣΗ & ΑΥΤΟΜΑΤΗ ΑΝΑΝΕΩΣΗ
     // =========================================================
+    function syncCurrentDayFilter() {
+      const currentDay = new Date().getDay();
+      if (currentDay !== lastAutoDay) {
+        if (String(filters.day) === String(lastAutoDay)) {
+          filters.day = String(currentDay);
+        }
+        lastAutoDay = currentDay;
+        return true;
+      }
+      return false;
+    }
+
     renderAll();
     initRealtimeSync();
     setInterval(() => {
+      if (syncCurrentDayFilter()) {
+        renderFilters();
+        renderSchedule();
+        renderFunDashboard();
+      }
       renderNextTripWidget();
       syncUpcomingReminders();
     }, 60000);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
+        syncCurrentDayFilter();
         renderNextTripWidget();
         renderFunDashboard();
         renderFilters();
