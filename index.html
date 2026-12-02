@@ -388,7 +388,7 @@
   <div id="other-modal" data-modal-backdrop="other-modal" class="hidden fixed inset-0 z-40 bg-[#1c1410]/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-[#fbf6ee] w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#d6c5ae] p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h2 class="text-base font-extrabold text-[#221a16]">👴/🧑‍🤝‍🧑 Ανάθεση σε Άλλον</h2>
+        <h2 class="text-base font-extrabold text-[#221a16]">👴 Ανάθεση σε Άλλον</h2>
         <button type="button" data-close-modal="other-modal" class="p-2 rounded-xl bg-[#e7dac7] text-[#3a2e28] font-bold text-sm">✕</button>
       </div>
       <p id="other-modal-subtitle" class="text-xs font-semibold text-[#6e5a4d]"></p>
@@ -396,7 +396,7 @@
       <div class="grid grid-cols-2 gap-2">
         <button type="button" data-other-preset="Παππούς" class="py-2.5 px-3 rounded-xl bg-[#e4f0e2] hover:bg-[#d3e6cf] border border-[#96be8c] text-[#1f4518] font-bold text-sm transition">👴 Παππούς</button>
         <button type="button" data-other-preset="Γιαγιά" class="py-2.5 px-3 rounded-xl bg-[#e4f0e2] hover:bg-[#d3e6cf] border border-[#96be8c] text-[#1f4518] font-bold text-sm transition">👵 Γιαγιά</button>
-        <button type="button" data-other-preset="Παππούς / Γιαγιά" class="py-2.5 px-3 rounded-xl bg-[#e4f0e2] hover:bg-[#d3e6cf] border border-[#96be8c] text-[#1f4518] font-bold text-sm transition">👴👵 Παππούς/Γιαγιά</button>
+        <button type="button" data-other-preset="Παππούς / Γιαγιά" class="py-2.5 px-3 rounded-xl bg-[#e4f0e2] hover:bg-[#d3e6cf] border border-[#96be8c] text-[#1f4518] font-bold text-sm transition">👴 Παππούς/Γιαγιά</button>
         <button type="button" data-other-preset="Φίλος / Γονιός" class="py-2.5 px-3 rounded-xl bg-[#dff0ec] hover:bg-[#cce5df] border border-[#82bdb1] text-[#134e4a] font-bold text-sm transition">🧑‍🤝‍🧑 Φίλος</button>
       </div>
 
@@ -1170,7 +1170,7 @@
     // =========================================================
     // 5. ΑΠΟΣΤΟΛΗ PUSH & ΠΡΟΓΡΑΜΜΑΤΙΣΜΕΝΩΝ ΥΠΕΝΘΥΜΙΣΕΩΝ (-10') ΜΕΣΩ NTFY.SH
     // =========================================================
-    async function sendNtfyPush(targetRole, title, message, priority = 4, tags = ["calendar"], overrideSettings = null, extraPayload = null) {
+    async function sendNtfyPush(targetRole, title, message, priority = 4, _tags = [], overrideSettings = null, extraPayload = null) {
       const ps = overrideSettings || state.pushSettings;
       if (!ps || !ps.enabled || !ps.familyCode) return false;
       const cleanCode = ps.familyCode.trim().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -1181,8 +1181,7 @@
         topic,
         title,
         message,
-        priority: Number(priority) || 4,
-        tags
+        priority: Number(priority) || 4
       };
       if (extraPayload?.delay) payload.delay = String(extraPayload.delay);
       if (extraPayload?.click) payload.click = String(extraPayload.click);
