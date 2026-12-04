@@ -272,23 +272,24 @@
         flex-wrap: nowrap;
         overflow: hidden;
       }
-      /* 2 στήλες καρτών σε οριζόντια θέση iPhone (>= 660px πλάτος) */
-      @media (min-width: 660px) {
-        .day-cards-grid {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 0.75rem;
-        }
-        .dashboard-top-grid {
-          display: grid;
-          grid-template-columns: 5fr 7fr;
-          gap: 0.75rem;
-          align-items: stretch;
-        }
-      }
       .safe-fab {
         bottom: max(0.6rem, var(--safe-bottom));
         padding: 0.55rem 0.95rem !important;
         font-size: 0.75rem !important;
+      }
+    }
+
+    /* 2 στήλες καρτών σε οριζόντια θέση iPhone (>= 660px πλάτος & <= 540px ύψος) */
+    @media (orientation: landscape) and (max-height: 540px) and (min-width: 660px) {
+      .day-cards-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+      }
+      .dashboard-top-grid {
+        display: grid;
+        grid-template-columns: 5fr 7fr;
+        gap: 0.75rem;
+        align-items: stretch;
       }
     }
 
@@ -1069,7 +1070,22 @@
     }
     function nowTimeStr() {
       const d = new Date();
-      return d.toLocaleTimeString("el-GR", { hour: "2-digit", minute: "2-digit" });
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+    function formatCompactTime(raw) {
+      if (!raw) return "";
+      const s = String(raw).trim();
+      const match = s.match(/^(\d{1,2}):(\d{2})(?:\s*([πμaApP]\.?\s*[μmM]\.?))?$/i);
+      if (!match) return s;
+      let h = Number(match[1]);
+      const m = match[2];
+      const period = (match[3] || "").toLowerCase().replace(/\./g, "").replace(/\s+/g, "");
+      if (period === "μμ" || period === "pm") {
+        if (h < 12) h += 12;
+      } else if (period === "πμ" || period === "am") {
+        if (h === 12) h = 0;
+      }
+      return `${String(h).padStart(2, "0")}:${m}`;
     }
     function sanitizeTime(t, fallback = "17:00") {
       return typeof t === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(t) ? t : fallback;
@@ -1476,6 +1492,18 @@
       };
       if (!["pending", "confirmed", "swap", "other"].includes(merged.status)) {
         merged.status = "pending";
+      }
+      if (merged.completedAt) {
+        merged.completedAt = formatCompactTime(merged.completedAt);
+      }
+      if (merged.updatedAt) {
+        merged.updatedAt = formatCompactTime(merged.updatedAt);
+      }
+      if (merged.lastPing && merged.lastPing.time) {
+        merged.lastPing = {
+          ...merged.lastPing,
+          time: formatCompactTime(merged.lastPing.time)
+        };
       }
       return merged;
     }
@@ -1954,7 +1982,7 @@
       const hasConflict = conflicts.has(`${act.id}:${legKey}`);
 
       let boxClass = "bg-[#f4ece0] border-[#d9cab5]";
-      let statusHtml = `<span class="text-xs font-extrabold text-[#854400]">⏳ Εκκρεμεί</span>`;
+      let statusBlockHtml = "";
       let actionsHtml = "";
 
       if (leg.completed) {
@@ -1963,28 +1991,37 @@
           ? `👴 ${escapeHtml(leg.otherName)}`
           : leg.assignee ? `${roleEmoji(leg.assignee)} ${roleLabel(leg.assignee)}` : "";
         const doneWord = isDropoff ? "Έφτασε" : "Παραλήφθηκε";
-        statusHtml = `
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="text-xs font-extrabold text-[#14532d]">✅ ${doneWord}${leg.completedAt ? ` (${escapeHtml(leg.completedAt)})` : ""}</span>
-            ${whoText ? `<span class="text-[11px] font-bold text-[#1f5c3a]">• ${whoText}</span>` : ""}
+        const cleanCompletedAt = formatCompactTime(leg.completedAt);
+
+        statusBlockHtml = `
+          <div class="rounded-xl bg-[#cfead7] border border-[#8dc7a0] px-2.5 py-1.5 space-y-0.5 min-w-0">
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+              <span class="text-xs font-extrabold text-[#14532d] whitespace-nowrap">✅ ${doneWord}</span>
+              ${cleanCompletedAt ? `<span class="text-[11px] font-mono font-bold text-[#14532d] bg-[#e6f5ea] px-1.5 py-0.5 rounded-md border border-[#9fd3b0] whitespace-nowrap">${escapeHtml(cleanCompletedAt)}</span>` : ""}
+            </div>
+            ${whoText ? `<div class="text-[11px] font-bold text-[#1f5c3a] truncate">${whoText}</div>` : ""}
           </div>
         `;
         actionsHtml = `
           <button type="button" data-leg-action="uncomplete" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-            class="px-2.5 py-1.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#7fbe95] text-[#14532d] text-[11px] font-bold transition">
+            class="w-full py-1.5 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#7fbe95] text-[#14532d] text-[11px] font-extrabold text-center transition">
             ↩️ Αναίρεση
           </button>
         `;
       } else if (leg.status === "pending") {
         boxClass = "bg-[#fef2d6] border-[#e0b25c]";
-        statusHtml = `<span class="text-xs font-extrabold text-[#854400]">⏳ Εκκρεμεί</span>`;
+        statusBlockHtml = `
+          <div class="rounded-xl bg-[#fae4b4]/75 border border-[#e0b25c] px-2.5 py-1 flex items-center justify-between gap-1.5 min-w-0">
+            <span class="text-xs font-extrabold text-[#854400]">⏳ Εκκρεμεί ανάθεση</span>
+          </div>
+        `;
         actionsHtml = `
           <button type="button" data-leg-action="claim" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-            class="flex-1 py-2 px-3 rounded-xl ${currentRole === "dad" ? "bg-[#1e4e68] hover:bg-[#163b4f]" : "bg-[#9f2f4b] hover:bg-[#82233b]"} text-[#fffaf2] text-xs font-extrabold shadow-sm active:scale-95 transition">
+            class="flex-1 py-2 px-2.5 rounded-xl ${currentRole === "dad" ? "bg-[#1e4e68] hover:bg-[#163b4f]" : "bg-[#9f2f4b] hover:bg-[#82233b]"} text-[#fffaf2] text-xs font-extrabold shadow-sm active:scale-95 transition truncate">
             🙋 Αναλαμβάνω
           </button>
           <button type="button" data-leg-action="open-other" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-            class="py-2 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d4c3ac] text-[#3a2e28] text-xs font-bold transition">
+            class="py-2 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d4c3ac] text-[#3a2e28] text-xs font-bold transition flex-shrink-0">
             👴 Άλλος
           </button>
         `;
@@ -1997,11 +2034,12 @@
           leg.reminderScheduledFor > Date.now() &&
           leg.reminderRole === leg.assignee;
 
-        boxClass = leg.assignee === "dad" ? "bg-[#dfeef4] border-[#8cbccf]" : "bg-[#fae3e8] border-[#dc9bab]";
-        statusHtml = `
-          <div class="flex items-center gap-1.5 flex-wrap justify-end">
-            ${hasActiveReminder ? `<span title="Προγραμματισμένη ειδοποίηση ntfy 10 λεπτά πριν" class="text-[10px] font-extrabold text-[#581c87] bg-[#ede2f5] border border-[#c9a8e6] px-1.5 py-0.5 rounded-full">⏰ -10λ</span>` : ""}
-            <span class="text-xs font-extrabold ${leg.assignee === "dad" ? "text-[#143d52]" : "text-[#781832]"}">${roleEmoji(leg.assignee)} ${roleLabel(leg.assignee)}</span>
+        const isDad = leg.assignee === "dad";
+        boxClass = isDad ? "bg-[#dfeef4] border-[#8cbccf]" : "bg-[#fae3e8] border-[#dc9bab]";
+        statusBlockHtml = `
+          <div class="rounded-xl ${isDad ? "bg-[#cde3ed] border-[#8cbccf]" : "bg-[#f5d0d9] border-[#dc9bab]"} border px-2.5 py-1 flex items-center justify-between gap-1.5 flex-wrap min-w-0">
+            <span class="text-xs font-extrabold ${isDad ? "text-[#143d52]" : "text-[#781832]"} truncate">${roleEmoji(leg.assignee)} ${roleLabel(leg.assignee)}</span>
+            ${hasActiveReminder ? `<span title="Προγραμματισμένη ειδοποίηση ntfy 10 λεπτά πριν" class="text-[10px] font-extrabold text-[#581c87] bg-[#ede2f5] border border-[#c9a8e6] px-1.5 py-0.5 rounded-full whitespace-nowrap flex-shrink-0">⏰ -10λ</span>` : ""}
           </div>
         `;
 
@@ -2009,17 +2047,17 @@
           const doneBtnLabel = isDropoff ? "✅ Έφτασε" : "✅ Παραλήφθηκε";
           actionsHtml = `
             <div class="w-full space-y-1.5">
-              <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1">
                 <button type="button" data-leg-action="complete" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-                  class="flex-1 py-2 px-2.5 rounded-xl bg-[#1f5c3a] hover:bg-[#164229] text-[#fffaf2] text-xs font-extrabold shadow-sm active:scale-95 transition">
+                  class="flex-1 min-w-0 py-2 px-2 rounded-xl bg-[#1f5c3a] hover:bg-[#164229] text-[#fffaf2] text-[11px] sm:text-xs font-extrabold shadow-sm active:scale-95 transition truncate">
                   ${doneBtnLabel}
                 </button>
                 <button type="button" data-leg-action="swap" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-                  class="py-2 px-2.5 rounded-xl bg-[#fae5bd] hover:bg-[#f4d498] border border-[#d9a84e] text-[#6b3900] text-xs font-bold transition" title="Ζήτα αλλαγή">
-                  🔄 Αλλαγή
+                  class="py-2 px-2 rounded-xl bg-[#fae5bd] hover:bg-[#f4d498] border border-[#d9a84e] text-[#6b3900] text-[11px] font-bold transition flex-shrink-0" title="Ζήτα αλλαγή">
+                  🔄
                 </button>
                 <button type="button" data-leg-action="release" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-                  class="py-2 px-2 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d4c3ac] text-[#5c4a3e] text-xs font-bold transition" title="Αποδέσμευση">
+                  class="py-2 px-2 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d4c3ac] text-[#5c4a3e] text-[11px] font-bold transition flex-shrink-0" title="Αποδέσμευση">
                   ✕
                 </button>
               </div>
@@ -2030,7 +2068,7 @@
                 </button>
                 <button type="button" data-quick-ping="traffic" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
                   class="py-1.5 px-1 rounded-lg bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#cbb89e] text-[#9a3412] text-[10px] font-extrabold active:scale-95 transition truncate">
-                  🚦 Κίνηση +10'
+                  🚦 Κίνηση
                 </button>
                 <button type="button" data-quick-ping="ready" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
                   class="py-1.5 px-1 rounded-lg bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#cbb89e] text-[#14532d] text-[10px] font-extrabold active:scale-95 transition truncate">
@@ -2042,11 +2080,11 @@
         } else {
           actionsHtml = `
             <button type="button" data-leg-action="claim" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-              class="flex-1 py-1.5 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#cbb89e] text-[#221a16] text-[11px] font-bold transition">
+              class="flex-1 min-w-0 py-1.5 px-2 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#cbb89e] text-[#221a16] text-[11px] font-bold transition truncate">
               🙋 Το παίρνω εγώ
             </button>
             <button type="button" data-leg-action="open-other" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-              class="py-1.5 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#cbb89e] text-[#221a16] text-[11px] font-bold transition">
+              class="py-1.5 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#cbb89e] text-[#221a16] text-[11px] font-bold transition flex-shrink-0">
               👴 Άλλος
             </button>
           `;
@@ -2054,46 +2092,54 @@
       } else if (leg.status === "swap") {
         const isMine = leg.assignee === currentRole;
         boxClass = "bg-[#fde2dc] border-[#d96152]";
-        statusHtml = `<span class="text-xs font-extrabold text-[#8f1d14]">🔄 ${roleWithArticle(leg.assignee, true)} ζητά αλλαγή!</span>`;
+        statusBlockHtml = `
+          <div class="rounded-xl bg-[#fbd0c7] border border-[#d96152] px-2.5 py-1 min-w-0">
+            <span class="text-xs font-extrabold text-[#8f1d14] block leading-snug">🔄 ${roleWithArticle(leg.assignee, true)} ζητά αλλαγή!</span>
+          </div>
+        `;
 
         if (isMine) {
           actionsHtml = `
             <button type="button" data-leg-action="cancel-swap" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-              class="flex-1 py-2 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d96152] text-[#8f1d14] text-xs font-bold transition">
-              ✅ Τελικά προλαβαίνω
+              class="flex-1 min-w-0 py-2 px-2 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d96152] text-[#8f1d14] text-[11px] font-bold transition truncate">
+              ✅ Προλαβαίνω
             </button>
             <button type="button" data-leg-action="open-other" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-              class="py-2 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d4c3ac] text-[#3a2e28] text-xs font-bold transition">
+              class="py-2 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d4c3ac] text-[#3a2e28] text-[11px] font-bold transition flex-shrink-0">
               👴 Άλλος
             </button>
           `;
         } else {
           actionsHtml = `
             <button type="button" data-leg-action="claim" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-              class="flex-1 py-2 px-3 rounded-xl bg-[#b91c1c] hover:bg-[#991b1b] text-[#fffaf2] text-xs font-extrabold shadow-sm active:scale-95 transition">
-              🙋 Το αναλαμβάνω εγώ!
+              class="flex-1 min-w-0 py-2 px-2.5 rounded-xl bg-[#b91c1c] hover:bg-[#991b1b] text-[#fffaf2] text-[11px] font-extrabold shadow-sm active:scale-95 transition truncate">
+              🙋 Αναλαμβάνω!
             </button>
             <button type="button" data-leg-action="open-other" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-              class="py-2 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d4c3ac] text-[#3a2e28] text-xs font-bold transition">
+              class="py-2 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d4c3ac] text-[#3a2e28] text-[11px] font-bold transition flex-shrink-0">
               👴 Άλλος
             </button>
           `;
         }
       } else if (leg.status === "other") {
         boxClass = "bg-[#e5f0e3] border-[#8cb582]";
-        statusHtml = `<span class="text-xs font-extrabold text-[#1f4518]">👴 ${escapeHtml(leg.otherName)}</span>`;
+        statusBlockHtml = `
+          <div class="rounded-xl bg-[#d3e6cf] border border-[#8cb582] px-2.5 py-1 min-w-0">
+            <span class="text-xs font-extrabold text-[#1f4518] block truncate">👴 ${escapeHtml(leg.otherName)}</span>
+          </div>
+        `;
         const doneBtnLabel = isDropoff ? "✅ Έφτασε" : "✅ Παραλήφθηκε";
         actionsHtml = `
           <button type="button" data-leg-action="complete" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-            class="flex-1 py-1.5 px-2.5 rounded-xl bg-[#1f5c3a] hover:bg-[#164229] text-[#fffaf2] text-[11px] font-bold transition">
+            class="flex-1 min-w-0 py-1.5 px-2 rounded-xl bg-[#1f5c3a] hover:bg-[#164229] text-[#fffaf2] text-[11px] font-extrabold transition truncate">
             ${doneBtnLabel}
           </button>
           <button type="button" data-leg-action="claim" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-            class="py-1.5 px-2 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#8cb582] text-[#1f4518] text-[11px] font-bold transition">
+            class="py-1.5 px-2 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#8cb582] text-[#1f4518] text-[11px] font-bold transition flex-shrink-0">
             🙋 Εγώ
           </button>
           <button type="button" data-leg-action="release" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-            class="py-1.5 px-2 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d4c3ac] text-[#5c4a3e] text-[11px] font-bold transition" title="Αποδέσμευση">
+            class="py-1.5 px-2 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d4c3ac] text-[#5c4a3e] text-[11px] font-bold transition flex-shrink-0" title="Αποδέσμευση">
             ✕
           </button>
         `;
@@ -2102,28 +2148,26 @@
       const showLastPing = !leg.completed && leg.status === "confirmed" && leg.lastPing && leg.lastPing.label;
 
       return `
-        <div class="rounded-2xl border p-2.5 space-y-2 flex flex-col justify-between ${boxClass}">
-          <div class="space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5">
-                <span class="text-xs font-extrabold text-[#2c211b]">${label}</span>
-                <span class="text-xs font-mono font-bold text-[#665246]">${escapeHtml(timeStr)}</span>
-              </div>
-              <div>${statusHtml}</div>
+        <div class="rounded-2xl border p-2.5 space-y-2 flex flex-col justify-between min-w-0 overflow-hidden ${boxClass}">
+          <div class="space-y-1.5 min-w-0">
+            <div class="flex items-center justify-between gap-1.5 min-w-0">
+              <span class="text-xs font-extrabold text-[#2c211b] whitespace-nowrap">${label}</span>
+              <span class="text-xs font-mono font-extrabold text-[#4f3e34] bg-[#fffaf2]/70 px-2 py-0.5 rounded-lg border border-black/10 whitespace-nowrap">${escapeHtml(timeStr)}</span>
             </div>
+            ${statusBlockHtml}
             ${showLastPing ? `
-              <div class="text-[11px] font-bold text-[#3b0764] bg-[#ede2f5] border border-[#c9a8e6] rounded-xl px-2.5 py-1 flex items-center justify-between gap-2">
+              <div class="text-[11px] font-bold text-[#3b0764] bg-[#ede2f5] border border-[#c9a8e6] rounded-xl px-2.5 py-1 flex items-center justify-between gap-2 min-w-0">
                 <span class="truncate">⚡ ${escapeHtml(leg.lastPing.label)}</span>
-                <span class="font-mono text-[10px] text-[#581c87] flex-shrink-0">${escapeHtml(leg.lastPing.time || "")}</span>
+                <span class="font-mono text-[10px] text-[#581c87] flex-shrink-0">${escapeHtml(formatCompactTime(leg.lastPing.time || ""))}</span>
               </div>
             ` : ""}
             ${hasConflict ? `
-              <div class="text-[11px] font-extrabold text-[#8f1d14] bg-[#fbd5ce] border border-[#d96152] rounded-xl px-2.5 py-1">
+              <div class="text-[11px] font-extrabold text-[#8f1d14] bg-[#fbd5ce] border border-[#d96152] rounded-xl px-2.5 py-1 leading-snug">
                 ⚠️ Σύγκρουση ωραρίου! ${roleWithArticle(leg.assignee, true)} έχει κι άλλη μετακίνηση την ίδια ώρα.
               </div>
             ` : ""}
           </div>
-          <div class="flex items-center gap-1.5">${actionsHtml}</div>
+          <div class="flex items-center gap-1.5 min-w-0">${actionsHtml}</div>
         </div>
       `;
     }
@@ -2184,23 +2228,23 @@
           const dur = formatDuration(act.startTime, act.endTime);
 
           return `
-            <article class="bg-[#fbf6ee] rounded-3xl border border-[#d6c5ae] shadow-sm overflow-hidden flex flex-col ${act.cancelled ? "opacity-75" : ""}">
+            <article class="bg-[#fbf6ee] rounded-3xl border border-[#d6c5ae] shadow-sm overflow-hidden flex flex-col min-w-0 ${act.cancelled ? "opacity-75" : ""}">
               <div class="h-2.5 w-full flex-shrink-0" style="background:${cm.hex}"></div>
-              <div class="p-4 space-y-3 flex-1 flex flex-col justify-between">
-                <div class="space-y-3">
+              <div class="p-4 space-y-3 flex-1 flex flex-col justify-between min-w-0">
+                <div class="space-y-3 min-w-0">
                   <!-- Πάνω σειρά κάρτας -->
-                  <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-start justify-between gap-2 min-w-0">
                     <div class="min-w-0 space-y-1">
                       <div class="flex items-center gap-2 flex-wrap">
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold shadow-sm" style="background:${cm.hex}; color:${cm.pillText}">
                           <span class="w-1.5 h-1.5 rounded-full opacity-90" style="background:${cm.pillText}"></span>
                           ${escapeHtml(child.name)}
                         </span>
-                        <span class="text-xs font-mono font-bold text-[#665246]">
+                        <span class="text-xs font-mono font-bold text-[#665246] whitespace-nowrap">
                           ${escapeHtml(act.startTime)} – ${escapeHtml(act.endTime)} (${dur})
                         </span>
                       </div>
-                      <h3 class="text-base font-extrabold text-[#221a16] ${act.cancelled ? "line-through text-[#8c7868]" : ""}">
+                      <h3 class="text-base font-extrabold text-[#221a16] truncate ${act.cancelled ? "line-through text-[#8c7868]" : ""}">
                         ${escapeHtml(act.icon)} ${escapeHtml(act.title)}
                       </h3>
                     </div>
@@ -2250,10 +2294,10 @@
                 ${act.cancelled ? `
                   <div class="rounded-2xl bg-[#ece2d3] border border-[#d4c3ac] px-3 py-2.5 flex items-center justify-between gap-2">
                     <span class="text-xs font-extrabold text-[#4a3a30]">🌧️ Ακυρώθηκε: ${escapeHtml(act.cancelReason || "Για αυτή την εβδομάδα")}</span>
-                    <button type="button" data-restore-act="${escapeHtml(act.id)}" class="text-xs font-extrabold text-[#1e4e68] hover:underline">Επαναφορά</button>
+                    <button type="button" data-restore-act="${escapeHtml(act.id)}" class="text-xs font-extrabold text-[#1e4e68] hover:underline flex-shrink-0">Επαναφορά</button>
                   </div>
                 ` : `
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 min-w-0">
                     ${renderLegBox(act, "dropoff", conflicts)}
                     ${renderLegBox(act, "pickup", conflicts)}
                   </div>
@@ -3050,7 +3094,7 @@
       listEl.innerHTML = list.map((n) => `
         <div class="rounded-2xl bg-[#f3eadc] border border-[#d9cab5] p-3 flex items-start justify-between gap-2">
           <p class="text-xs font-semibold text-[#221a16] leading-relaxed">${escapeHtml(n.text)}</p>
-          <span class="text-[10px] font-mono font-bold text-[#7d6858] flex-shrink-0">${escapeHtml(n.time || "")}</span>
+          <span class="text-[10px] font-mono font-bold text-[#7d6858] flex-shrink-0">${escapeHtml(formatCompactTime(n.time || ""))}</span>
         </div>
       `).join("");
     }
