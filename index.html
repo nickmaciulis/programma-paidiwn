@@ -208,6 +208,13 @@
       }
     }
 
+    /* Πάνω Πλέγμα Dashboard (Σύνοψη + Ζυγαριά): Καθαρό CSS Grid χωρίς space-y συγκρούσεις */
+    .dashboard-top-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1rem;
+    }
+
     /* Πλέγμα Καρτών Δραστηριοτήτων: 2 στήλες σε iPad & μεγάλα κινητά σε Landscape */
     .day-cards-grid {
       display: grid;
@@ -279,24 +286,22 @@
       }
     }
 
-    /* 2 στήλες καρτών σε οριζόντια θέση iPhone (>= 660px πλάτος & <= 540px ύψος) */
+    /* 2 στήλες καρτών & ισόϋψα πάνω πλαίσια σε οριζόντια θέση iPhone (>= 660px πλάτος & <= 540px ύψος) */
     @media (orientation: landscape) and (max-height: 540px) and (min-width: 660px) {
       .day-cards-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0.75rem;
       }
       .dashboard-top-grid {
-        display: grid;
         grid-template-columns: 5fr 7fr;
         gap: 0.75rem;
         align-items: stretch;
       }
     }
 
-    /* Σε iPad Landscape / Desktop (>= 1024px) η σύνοψη και η ζυγαριά κάθονται δίπλα-δίπλα */
+    /* Σε iPad Landscape / Desktop (>= 1024px) η σύνοψη και η ζυγαριά κάθονται δίπλα-δίπλα με ακριβώς ίδιο ύψος */
     @media (min-width: 1024px) {
       .dashboard-top-grid {
-        display: grid;
         grid-template-columns: 5fr 7fr;
         gap: 1rem;
         align-items: stretch;
@@ -378,10 +383,10 @@
 
   <!-- ΚΥΡΙΩΣ ΠΕΡΙΕΧΟΜΕΝΟ (Εκτείνεται σε όλο το πλάτος έως max-w-6xl για iPhone Landscape & iPad) -->
   <main class="max-w-6xl mx-auto safe-px pt-3.5 space-y-4">
-    <!-- Πάνω Πλέγμα Dashboard: Σύνοψη + Ζυγαριά Οδηγών -->
-    <div class="dashboard-top-grid space-y-4 lg:space-y-0">
-      <section id="summary-strip" class="grid grid-cols-3 gap-2.5 h-full"></section>
-      <section id="fun-dashboard-card" class="bg-[#fbf6ee] rounded-3xl border border-[#d9cab5] p-3.5 shadow-sm space-y-3"></section>
+    <!-- Πάνω Πλέγμα Dashboard: Σύνοψη + Ζυγαριά Οδηγών (Ισόϋψα σε Landscape & iPad) -->
+    <div class="dashboard-top-grid">
+      <section id="summary-strip" class="grid grid-cols-3 gap-2.5 items-stretch"></section>
+      <section id="fun-dashboard-card" class="bg-[#fbf6ee] rounded-3xl border border-[#d9cab5] p-3.5 shadow-sm flex flex-col justify-between gap-2.5"></section>
     </div>
 
     <!-- Μπάρες Φίλτρων -->
@@ -1823,15 +1828,15 @@
       });
 
       strip.innerHTML = `
-        <div class="bg-[#fbf6ee] rounded-2xl border border-[#d9cab5] p-3 shadow-sm flex flex-col items-center justify-center text-center">
+        <div class="bg-[#fbf6ee] rounded-3xl border border-[#d9cab5] p-3 shadow-sm h-full flex flex-col items-center justify-center text-center">
           <p class="text-[11px] font-bold text-[#6e5a4d]">⏳ Εκκρεμούν</p>
           <p class="text-xl font-black ${pending > 0 ? "text-[#b45309]" : "text-[#1f5c3a]"}">${pending}</p>
         </div>
-        <div class="bg-[#fbf6ee] rounded-2xl border border-[#d9cab5] p-3 shadow-sm flex flex-col items-center justify-center text-center">
+        <div class="bg-[#fbf6ee] rounded-3xl border border-[#d9cab5] p-3 shadow-sm h-full flex flex-col items-center justify-center text-center">
           <p class="text-[11px] font-bold text-[#6e5a4d]">👨 Μπαμπάς</p>
           <p class="text-xl font-black text-[#1e4e68]">${dadCount}</p>
         </div>
-        <div class="bg-[#fbf6ee] rounded-2xl border border-[#d9cab5] p-3 shadow-sm flex flex-col items-center justify-center text-center">
+        <div class="bg-[#fbf6ee] rounded-3xl border border-[#d9cab5] p-3 shadow-sm h-full flex flex-col items-center justify-center text-center">
           <p class="text-[11px] font-bold text-[#6e5a4d]">👩 Μαμά</p>
           <p class="text-xl font-black text-[#9f2f4b]">${momCount}</p>
         </div>
