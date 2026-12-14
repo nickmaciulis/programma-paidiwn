@@ -737,7 +737,7 @@
           <div class="flex items-center justify-between gap-3 bg-[#f3eadc] border border-[#d9cab5] rounded-2xl p-3.5">
             <div>
               <p class="text-sm font-extrabold text-[#221a16]">⏰ Υπενθύμιση 10 λεπτά πριν</p>
-              <p class="text-[11px] text-[#5c4a3e] font-medium">Ειδοποίηση ntfy πριν από κάθε μετακίνηση που έχεις αναλάβει (προγραμματίζεται αυτόματα έως 3 ημέρες νωρίτερα).</p>
+              <p class="text-[11px] text-[#5c4a3e] font-medium">Αυτόματος έλεγχος κάθε 5 λεπτά — καμία ειδοποίηση αν η δραστηριότητα ακυρωθεί ή διαγραφεί.</p>
             </div>
             <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
               <input id="push-reminder10m-toggle" type="checkbox" class="sr-only peer" />
@@ -837,10 +837,6 @@
       { id: "indigo", label: "Ρουαγιάλ Ινδικό", hex: "#4f46e5", pillText: "#ffffff", bg: "bg-[#e0e7ff]", text: "text-[#3730a3]", border: "border-[#818cf8]", ring: "ring-[#4f46e5]" }
     ];
 
-    const REMINDER_LEAD_MINUTES = 10;
-    const NTFY_MIN_DELAY_SEC = 15;
-    const NTFY_MAX_DELAY_SEC = 71 * 3600; // Όριο ntfy.sh: 72 ώρες (3 ημέρες)
-
     const QUICK_PINGS = {
       started: {
         shortLabel: "🚗 Ξεκίνησα!",
@@ -876,8 +872,7 @@
         updatedAt: null,
         completed: false,
         completedAt: null,
-        reminderScheduledFor: null,
-        reminderRole: null,
+        reminderSentKey: null,
         lastPing: null
       };
     }
@@ -1042,8 +1037,6 @@
     let isEditingActivity = false;
     let isSubmittingActivity = false;
     let isModalActionBusy = false;
-    let isSyncingReminders = false;
-    const inFlightReminders = new Set();
     const busyLegKeys = new Set();
     const quickPingCooldowns = new Map();
     let confettiAnimId = null;
@@ -1108,25 +1101,6 @@
       if (h > 0 && m > 0) return `${h}ω ${m}λ`;
       if (h > 0) return `${h}ω`;
       return `${m}λ`;
-    }
-    function getNextOccurrenceDate(dayOfWeek, timeStr) {
-      const now = new Date();
-      const [h, m] = sanitizeTime(timeStr, "00:00").split(":").map(Number);
-      const target = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate(),
-        h,
-        m,
-        0,
-        0
-      );
-      const dayDiff = (dayOfWeek - now.getDay() + 7) % 7;
-      target.setDate(target.getDate() + dayDiff);
-      if (target.getTime() <= now.getTime()) {
-        target.setDate(target.getDate() + 7);
-      }
-      return target;
     }
     function getChild(childId) {
       return state.children.find(c => c.id === childId) || state.children[0] || { id: "c1", name: "Παιδί", color: "blue" };
@@ -1345,9 +1319,10 @@
     }
 
     // =========================================================
-    // 5. ΑΠΟΣΤΟΛΗ PUSH & ΠΡΟΓΡΑΜΜΑΤΙΣΜΕΝΩΝ ΥΠΕΝΘΥΜΙΣΕΩΝ (-10') ΜΕΣΩ NTFY.SH
+    // 5. ΑΠΟΣΤΟΛΗ ΑΜΕΣΩΝ PUSH ΕΙΔΟΠΟΙΗΣΕΩΝ ΜΕΣΩ NTFY.SH
+    // (Οι υπενθυμίσεις -10λ στέλνονται ζωντανά από GitHub Actions)
     // =========================================================
-    async function sendNtfyPush(targetRole, title, message, priority = 4, overrideSettings = null, extraPayload = null) {
+    async function sendNtfyPush(targetRole, title, message, priority = 4, overrideSettings = null) {
       const ps = overrideSettings || state.pushSettings;
       if (!ps || !ps.enabled || !ps.familyCode) return false;
       const cleanCode = ps.familyCode.trim().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -1360,8 +1335,6 @@
         message,
         priority: Number(priority) || 4
       };
-      if (extraPayload?.delay) payload.delay = String(extraPayload.delay);
-      if (extraPayload?.click) payload.click = String(extraPayload.click);
 
       try {
         const res = await fetch("https://ntfy.sh", {
@@ -1372,118 +1345,6 @@
       } catch (err) {
         console.error("ntfy error:", err);
         return false;
-      }
-    }
-
-    function checkLegReminderWindow(act, legKey) {
-      const ps = state.pushSettings;
-      if (!ps || !ps.enabled || ps.reminder10m === false || !ps.familyCode) return "disabled";
-      if (!act || act.cancelled) return "cancelled";
-      const timeStr = legKey === "dropoff" ? act.startTime : act.endTime;
-      const eventDate = getNextOccurrenceDate(act.day, timeStr);
-      const reminderTs = eventDate.getTime() - REMINDER_LEAD_MINUTES * 60 * 1000;
-      const diffSec = Math.floor((reminderTs - Date.now()) / 1000);
-      if (diffSec < NTFY_MIN_DELAY_SEC) return "too_soon";
-      if (diffSec > NTFY_MAX_DELAY_SEC) return "too_far";
-      return "ready";
-    }
-
-    async function scheduleLegReminder(act, legKey) {
-      const ps = state.pushSettings;
-      if (!ps || !ps.enabled || ps.reminder10m === false || !ps.familyCode) {
-        return { scheduled: false, reason: "disabled" };
-      }
-      if (!act || act.cancelled) return { scheduled: false, reason: "cancelled" };
-
-      const leg = act[legKey];
-      if (!leg || leg.status !== "confirmed" || leg.completed || !leg.assignee) {
-        return { scheduled: false, reason: "ineligible" };
-      }
-
-      const timeStr = legKey === "dropoff" ? act.startTime : act.endTime;
-      const eventDate = getNextOccurrenceDate(act.day, timeStr);
-      const reminderTs = eventDate.getTime() - REMINDER_LEAD_MINUTES * 60 * 1000;
-      const diffSec = Math.floor((reminderTs - Date.now()) / 1000);
-
-      if (diffSec < NTFY_MIN_DELAY_SEC) {
-        return { scheduled: false, reason: "too_soon" };
-      }
-      if (diffSec > NTFY_MAX_DELAY_SEC) {
-        return { scheduled: false, reason: "too_far" };
-      }
-
-      if (leg.reminderScheduledFor === reminderTs && leg.reminderRole === leg.assignee) {
-        return { scheduled: true, reason: "already_scheduled", reminderTs };
-      }
-
-      const targetAssignee = leg.assignee;
-      const lockKey = `${act.id}:${legKey}:${targetAssignee}:${reminderTs}`;
-      if (inFlightReminders.has(lockKey)) {
-        return { scheduled: false, reason: "in_flight" };
-      }
-      inFlightReminders.add(lockKey);
-
-      try {
-        const child = getChild(act.childId);
-        const legLabel = legKey === "dropoff" ? "Πήγαινε" : "Έλα";
-        const pin = getPinForActivity(act);
-        const extra = { delay: Math.floor(reminderTs / 1000) };
-        if (pin) extra.click = getMapsUrl(pin);
-
-        const ok = await sendNtfyPush(
-          targetAssignee,
-          `⏰ Σε 10 λεπτά: ${act.title} (${child.name})`,
-          `${legLabel} στις ${timeStr}${pin ? ` • 📍 ${pin.name}` : ""}`,
-          4,
-          null,
-          extra
-        );
-
-        if (ok) {
-          const freshAct = state.activities.find(a => a.id === act.id);
-          if (freshAct && freshAct[legKey] &&
-              freshAct[legKey].status === "confirmed" &&
-              !freshAct[legKey].completed &&
-              freshAct[legKey].assignee === targetAssignee) {
-            freshAct[legKey].reminderScheduledFor = reminderTs;
-            freshAct[legKey].reminderRole = targetAssignee;
-            return { scheduled: true, reason: "scheduled", reminderTs };
-          }
-          return { scheduled: false, reason: "stale" };
-        }
-        return { scheduled: false, reason: "network_error" };
-      } finally {
-        inFlightReminders.delete(lockKey);
-      }
-    }
-
-    async function syncUpcomingReminders() {
-      if (isSyncingReminders || !isCloudConnected || !hasReceivedInitialSnapshot) return;
-      const ps = state.pushSettings;
-      if (!ps || !ps.enabled || ps.reminder10m === false || !ps.familyCode) return;
-
-      isSyncingReminders = true;
-      let changed = false;
-
-      try {
-        const snapshotIds = state.activities.map(a => a.id);
-        for (const actId of snapshotIds) {
-          const act = state.activities.find(a => a.id === actId);
-          if (!act || act.cancelled) continue;
-          for (const legKey of ["dropoff", "pickup"]) {
-            const leg = act[legKey];
-            if (!leg || leg.status !== "confirmed" || leg.completed || !leg.assignee) continue;
-            const res = await scheduleLegReminder(act, legKey);
-            if (res.reason === "scheduled") {
-              changed = true;
-            }
-          }
-        }
-        if (changed) {
-          await saveToCloud();
-        }
-      } finally {
-        isSyncingReminders = false;
       }
     }
 
@@ -1621,7 +1482,6 @@
               console.error("Initial seed failed:", e);
             }
             renderAll();
-            syncUpcomingReminders();
             return;
           }
 
@@ -1638,7 +1498,6 @@
           }
           hasReceivedInitialSnapshot = true;
           renderAll();
-          syncUpcomingReminders();
         },
         (err) => {
           console.error("Firestore onSnapshot error:", err);
@@ -2033,18 +1892,16 @@
       } else if (leg.status === "confirmed") {
         const isMine = leg.assignee === currentRole;
         const hasActiveReminder =
-          state.pushSettings?.enabled &&
+          Boolean(state.pushSettings?.enabled) &&
           state.pushSettings?.reminder10m !== false &&
-          leg.reminderScheduledFor &&
-          leg.reminderScheduledFor > Date.now() &&
-          leg.reminderRole === leg.assignee;
+          Boolean(state.pushSettings?.familyCode);
 
         const isDad = leg.assignee === "dad";
         boxClass = isDad ? "bg-[#dfeef4] border-[#8cbccf]" : "bg-[#fae3e8] border-[#dc9bab]";
         statusBlockHtml = `
           <div class="rounded-xl ${isDad ? "bg-[#cde3ed] border-[#8cbccf]" : "bg-[#f5d0d9] border-[#dc9bab]"} border px-2.5 py-1 flex items-center justify-between gap-1.5 flex-wrap min-w-0">
             <span class="text-xs font-extrabold ${isDad ? "text-[#143d52]" : "text-[#781832]"} truncate">${roleEmoji(leg.assignee)} ${roleLabel(leg.assignee)}</span>
-            ${hasActiveReminder ? `<span title="Προγραμματισμένη ειδοποίηση ntfy 10 λεπτά πριν" class="text-[10px] font-extrabold text-[#581c87] bg-[#ede2f5] border border-[#c9a8e6] px-1.5 py-0.5 rounded-full whitespace-nowrap flex-shrink-0">⏰ -10λ</span>` : ""}
+            ${hasActiveReminder ? `<span title="Αυτόματη υπενθύμιση ntfy 10 λεπτά πριν" class="text-[10px] font-extrabold text-[#581c87] bg-[#ede2f5] border border-[#c9a8e6] px-1.5 py-0.5 rounded-full whitespace-nowrap flex-shrink-0">⏰ -10λ</span>` : ""}
           </div>
         `;
 
@@ -2596,12 +2453,10 @@
             const dropoff = { ...prev.dropoff };
             const pickup = { ...prev.pickup };
             if (prev.day !== day || prev.startTime !== startTime) {
-              dropoff.reminderScheduledFor = null;
-              dropoff.reminderRole = null;
+              dropoff.reminderSentKey = null;
             }
             if (prev.day !== day || prev.endTime !== endTime) {
-              pickup.reminderScheduledFor = null;
-              pickup.reminderRole = null;
+              pickup.reminderSentKey = null;
             }
             state.activities[idx] = {
               ...prev,
@@ -2612,7 +2467,6 @@
           if (ok) {
             showToast("Η δραστηριότητα ενημερώθηκε!", "success");
             closeModal("activity-modal");
-            syncUpcomingReminders();
           }
         } else {
           const orderedDays = DAYS.filter(d => selectedFormDays.has(d.id));
@@ -2792,11 +2646,10 @@
             leg.updatedAt = nowTimeStr();
             leg.completed = false;
             leg.completedAt = null;
-            leg.reminderScheduledFor = null;
-            leg.reminderRole = null;
+            leg.reminderSentKey = null;
             leg.lastPing = null;
 
-            const remStatus = checkLegReminderWindow(act, legKey);
+            const hasAutoReminder = Boolean(state.pushSettings?.enabled) && state.pushSettings?.reminder10m !== false;
             const msg = `${roleEmoji(currentRole)} ${roleWithArticle(currentRole, true)} ανέλαβε: ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
             const ok = await saveToCloud(msg, {
               targetRole: recipient,
@@ -2808,21 +2661,17 @@
               if (prevPending > 0 && countPendingLegs() === 0) {
                 launchConfetti();
                 showToast("🎉 Όλο το πρόγραμμα της εβδομάδας καλύφθηκε 100%!", "success");
-              } else if (remStatus === "ready") {
+              } else if (hasAutoReminder) {
                 showToast(`Ανέλαβες το ${legLabel} (${act.title}) + ⏰ Υπενθύμιση 10' πριν!`, "success");
-              } else if (remStatus === "too_far") {
-                showToast(`Ανέλαβες το ${legLabel} (${act.title})! Η υπενθύμιση -10λ θα ενεργοποιηθεί εντός 3 ημερών.`, "success");
               } else {
                 showToast(`Ανέλαβες το ${legLabel} (${act.title})!`, "success");
               }
-              syncUpcomingReminders();
             }
           } else if (action === "swap") {
             leg.status = "swap";
             leg.assignee = currentRole;
             leg.updatedAt = nowTimeStr();
-            leg.reminderScheduledFor = null;
-            leg.reminderRole = null;
+            leg.reminderSentKey = null;
             leg.lastPing = null;
 
             const msg = `🔄 ${roleWithArticle(currentRole, true)} ζητά αλλαγή: ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
@@ -2836,6 +2685,7 @@
           } else if (action === "cancel-swap") {
             leg.status = "confirmed";
             leg.updatedAt = nowTimeStr();
+            leg.reminderSentKey = null;
             const msg = `${roleEmoji(currentRole)} ${roleWithArticle(currentRole, true)} τελικά προλαβαίνει: ${legLabel} • ${act.title} (${timeStr})`;
             const ok = await saveToCloud(msg, {
               targetRole: recipient,
@@ -2845,7 +2695,6 @@
             });
             if (ok) {
               showToast("Το αίτημα αλλαγής ακυρώθηκε.", "info");
-              syncUpcomingReminders();
             }
           } else if (action === "complete") {
             leg.completed = true;
@@ -2870,8 +2719,7 @@
           } else if (action === "uncomplete") {
             leg.completed = false;
             leg.completedAt = null;
-            const ok = await saveToCloud();
-            if (ok) syncUpcomingReminders();
+            await saveToCloud();
           } else if (action === "release") {
             act[legKey] = createEmptyLeg();
             const msg = `⏳ Επαναφορά σε εκκρεμότητα: ${legLabel} • ${act.title} (${child.name})`;
@@ -2909,10 +2757,11 @@
         if (!act) return;
         act.cancelled = false;
         act.cancelReason = "";
+        act.dropoff.reminderSentKey = null;
+        act.pickup.reminderSentKey = null;
         const ok = await saveToCloud(`↩️ Επαναφορά δραστηριότητας: ${act.title} (${getChild(act.childId).name})`);
         if (ok) {
           showToast("Η δραστηριότητα επανήλθε!", "success");
-          syncUpcomingReminders();
         }
         return;
       }
@@ -2950,8 +2799,7 @@
         leg.updatedAt = nowTimeStr();
         leg.completed = false;
         leg.completedAt = null;
-        leg.reminderScheduledFor = null;
-        leg.reminderRole = null;
+        leg.reminderSentKey = null;
         leg.lastPing = null;
 
         const msg = `👴 ${leg.otherName} θα κάνει το ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
@@ -2998,10 +2846,8 @@
       try {
         act.cancelled = true;
         act.cancelReason = reason.trim() || "Ακυρώθηκε για αυτή την εβδομάδα";
-        act.dropoff.reminderScheduledFor = null;
-        act.dropoff.reminderRole = null;
-        act.pickup.reminderScheduledFor = null;
-        act.pickup.reminderRole = null;
+        act.dropoff.reminderSentKey = null;
+        act.pickup.reminderSentKey = null;
         const child = getChild(act.childId);
 
         const ok = await saveToCloud(`🌧️ Ακυρώθηκε: ${act.title} (${child.name}) — ${act.cancelReason}`, {
@@ -3070,8 +2916,7 @@
             } else if (rComp) {
               act[k].completed = false;
               act[k].completedAt = null;
-              act[k].reminderScheduledFor = null;
-              act[k].reminderRole = null;
+              act[k].reminderSentKey = null;
               act[k].lastPing = null;
             }
           });
@@ -3081,7 +2926,6 @@
         if (ok) {
           closeModal("new-week-modal");
           showToast("Έτοιμο για τη νέα εβδομάδα!", "success");
-          syncUpcomingReminders();
         }
       } finally {
         isModalActionBusy = false;
@@ -3348,8 +3192,7 @@
       if (codeChanged) {
         state.activities.forEach((act) => {
           ["dropoff", "pickup"].forEach((k) => {
-            act[k].reminderScheduledFor = null;
-            act[k].reminderRole = null;
+            act[k].reminderSentKey = null;
           });
         });
       }
@@ -3358,7 +3201,6 @@
       if (ok) {
         updatePushPill();
         showToast("Οι ρυθμίσεις ειδοποιήσεων αποθηκεύτηκαν!", "success");
-        syncUpcomingReminders();
       }
     });
 
@@ -3406,7 +3248,6 @@
         renderFunDashboard();
       }
       renderNextTripWidget();
-      syncUpcomingReminders();
     }, 60000);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
@@ -3415,7 +3256,6 @@
         renderFunDashboard();
         renderFilters();
         renderSchedule();
-        syncUpcomingReminders();
       }
     });
   </script>
