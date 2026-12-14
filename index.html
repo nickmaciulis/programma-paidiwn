@@ -134,7 +134,6 @@
       scrollbar-width: none;
     }
 
-    /* Safe-area padding για iPhone Notch / Dynamic Island / iPad */
     .safe-header {
       padding-top: var(--safe-top);
     }
@@ -147,13 +146,11 @@
       right: max(1.25rem, calc(var(--safe-right) + 0.75rem));
     }
 
-    /* Modal ύψος με υποστήριξη dvh για το πληκτρολόγιο iOS/iPadOS */
     .modal-sheet-h {
       max-height: 90vh;
       max-height: 90dvh;
     }
 
-    /* Αποτροπή ανεπιθύμητου auto-zoom του Safari σε iPhone κατά την εστίαση σε inputs */
     @media (max-width: 768px) {
       input[type="text"],
       input[type="time"],
@@ -185,7 +182,7 @@
       animation-play-state: paused;
     }
 
-    /* Responsive διάταξη Header (Portrait vs Tablet/Desktop vs Κινητό Landscape) */
+    /* Header Layout */
     .header-top-grid {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
@@ -199,7 +196,6 @@
     .header-area-roles { grid-area: roles; }
     .header-area-actions { grid-area: actions; }
 
-    /* Σε iPad (>= 768px) το Role Switch μπαίνει στην ίδια σειρά με τον τίτλο ώστε το sticky header να είναι λεπτό */
     @media (min-width: 768px) {
       .header-top-grid {
         grid-template-columns: minmax(0, 1fr) 260px auto;
@@ -208,14 +204,14 @@
       }
     }
 
-    /* Πάνω Πλέγμα Dashboard (Σύνοψη + Ζυγαριά): Καθαρό CSS Grid χωρίς space-y συγκρούσεις */
+    /* Top Dashboard Grid */
     .dashboard-top-grid {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      gap: 1rem;
+      gap: 0.85rem;
     }
 
-    /* Πλέγμα Καρτών Δραστηριοτήτων: 2 στήλες σε iPad & μεγάλα κινητά σε Landscape */
+    /* Cards Grid */
     .day-cards-grid {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
@@ -228,7 +224,7 @@
       }
     }
 
-    /* Ειδική Βελτιστοποίηση για iPhone / Κινητά σε Landscape (μικρό κάθετο ύψος, διατηρώντας το sticky!) */
+    /* Κινητό σε Landscape (διατηρεί το sticky με ελάχιστο ύψος) */
     @media (orientation: landscape) and (max-height: 540px) {
       .header-inner-wrap {
         padding-top: 0.35rem !important;
@@ -263,7 +259,6 @@
       .header-area-actions button {
         padding: 0.35rem 0.5rem !important;
       }
-      /* Συμπτυγμένο Next-Trip Banner σε 1 λεπτή γραμμή στο Landscape */
       .next-trip-banner {
         padding-top: 0.25rem !important;
         padding-bottom: 0.25rem !important;
@@ -286,7 +281,6 @@
       }
     }
 
-    /* 2 στήλες καρτών & ισόϋψα πάνω πλαίσια σε οριζόντια θέση iPhone (>= 660px πλάτος & <= 540px ύψος) */
     @media (orientation: landscape) and (max-height: 540px) and (min-width: 660px) {
       .day-cards-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -299,7 +293,6 @@
       }
     }
 
-    /* Σε iPad Landscape / Desktop (>= 1024px) η σύνοψη και η ζυγαριά κάθονται δίπλα-δίπλα με ακριβώς ίδιο ύψος */
     @media (min-width: 1024px) {
       .dashboard-top-grid {
         grid-template-columns: 5fr 7fr;
@@ -311,17 +304,17 @@
 </head>
 <body class="bg-[#f2e9dc] text-[#221a16] font-sans antialiased overflow-x-hidden pb-24 selection:bg-[#f6d5b0]">
 
-  <!-- CONFETTI CANVAS (ενεργοποιείται μόνο στους πανηγυρισμούς) -->
+  <!-- CONFETTI CANVAS -->
   <canvas id="confetti-canvas" class="hidden fixed inset-0 z-50 pointer-events-none"></canvas>
 
   <!-- TOAST CONTAINER -->
   <div id="toast-container" style="top: max(0.75rem, calc(env(safe-area-inset-top, 0px) + 0.5rem));" class="fixed inset-x-0 z-50 safe-px flex flex-col items-center gap-2 pointer-events-none"></div>
 
-  <!-- STICKY HEADER (Διατηρείται σε ΟΛΕΣ τις προβολές, προσαρμόζεται δυναμικά σε iPhone/iPad/Landscape) -->
+  <!-- STICKY HEADER -->
   <header class="sticky top-0 z-30 safe-header bg-[#ebe1d2]/95 backdrop-blur-md border-b border-[#d4c3ac] shadow-sm">
     <div class="header-inner-wrap max-w-6xl mx-auto safe-px py-2 flex flex-col gap-2">
       <div class="header-top-grid">
-        <!-- Περιοχή Τίτλου & Κατάστασης -->
+        <!-- Τίτλος & Κατάσταση -->
         <div class="header-area-brand brand-row-landscape min-w-0">
           <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-[#221a16] truncate">
             📅 Οικογενειακό Πρόγραμμα
@@ -331,14 +324,14 @@
               class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-[#fae5bd] text-[#7c3f00] border border-[#ddb263] transition cursor-pointer">
               <span>🟡 Σύνδεση...</span>
             </button>
-            <button id="push-status-pill" type="button" title="Push ειδοποιήσεις ntfy ενεργές"
+            <button id="push-status-pill" type="button" title="Ρυθμίσεις Push ειδοποιήσεων"
               class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-[#ede2f5] text-[#581c87] border border-[#c9a8e6] transition cursor-pointer">
               <span>🔔 Push</span>
             </button>
           </div>
         </div>
 
-        <!-- Εναλλαγή Ρόλου: Μπαμπάς / Μαμά -->
+        <!-- Εναλλαγή Ρόλου -->
         <div class="header-area-roles role-switch-box bg-[#dfd2bf] p-1 rounded-2xl grid grid-cols-2 gap-1 border border-[#cbb89e]">
           <button id="role-dad" type="button" class="flex items-center justify-center gap-1.5 py-1.5 sm:py-2 px-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200">
             <span>👨</span>
@@ -350,9 +343,9 @@
           </button>
         </div>
 
-        <!-- Κουμπιά Ενεργειών Header -->
+        <!-- Ενέργειες -->
         <div class="header-area-actions flex items-center gap-1.5 flex-shrink-0">
-          <button id="btn-new-week" type="button" title="Νέα Εβδομάδα (Επαναφορά)"
+          <button id="btn-new-week" type="button" title="Νέα Εβδομάδα"
             class="px-2.5 py-2 rounded-xl bg-[#dfd2bf] hover:bg-[#d2c1a9] active:scale-95 text-[#221a16] text-xs font-bold border border-[#cbb89e] transition flex items-center gap-1">
             <span>🔄</span>
             <span class="hidden lg:inline">Νέα Εβδομάδα</span>
@@ -376,20 +369,20 @@
         </div>
       </div>
 
-      <!-- Λεπτό Σταθεροποιημένο Banner Επόμενης Μετακίνησης -->
+      <!-- Banner Επόμενης Μετακίνησης -->
       <div id="next-trip-widget" class="hidden"></div>
     </div>
   </header>
 
-  <!-- ΚΥΡΙΩΣ ΠΕΡΙΕΧΟΜΕΝΟ (Εκτείνεται σε όλο το πλάτος έως max-w-6xl για iPhone Landscape & iPad) -->
+  <!-- ΚΥΡΙΩΣ ΠΕΡΙΕΧΟΜΕΝΟ -->
   <main class="max-w-6xl mx-auto safe-px pt-3.5 space-y-4">
-    <!-- Πάνω Πλέγμα Dashboard: Σύνοψη + Ζυγαριά Οδηγών (Ισόϋψα σε Landscape & iPad) -->
+    <!-- Σύνοψη & Κατανομή -->
     <div class="dashboard-top-grid">
       <section id="summary-strip" class="grid grid-cols-3 gap-2.5 items-stretch"></section>
-      <section id="fun-dashboard-card" class="bg-[#fbf6ee] rounded-3xl border border-[#d9cab5] p-3.5 shadow-sm flex flex-col justify-between gap-2.5"></section>
+      <section id="overview-card" class="bg-[#fbf6ee] rounded-3xl border border-[#d9cab5] p-3.5 shadow-sm flex flex-col justify-between gap-2.5"></section>
     </div>
 
-    <!-- Μπάρες Φίλτρων -->
+    <!-- Φίλτρα -->
     <section class="bg-[#fbf6ee] rounded-3xl border border-[#d9cab5] p-3.5 shadow-sm space-y-2.5">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
         <div id="child-filters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
@@ -398,7 +391,7 @@
       <div id="day-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1.5 border-t border-[#e5d8c5]"></div>
     </section>
 
-    <!-- Λίστα Δραστηριοτήτων -->
+    <!-- Πρόγραμμα -->
     <section id="schedule-container" class="space-y-5"></section>
   </main>
 
@@ -422,22 +415,17 @@
       <form id="activity-form" class="space-y-4">
         <input type="hidden" id="act-id" />
 
-        <!-- Γρήγορες επιλογές (μόνο για νέα δραστηριότητα) -->
+        <!-- Γρήγορη επιλογή (μόνο σε νέα) -->
         <div id="act-quick-presets" class="flex items-center gap-1.5 flex-wrap">
           <button id="btn-preset-school" type="button"
             class="px-3 py-1.5 rounded-full bg-[#fae8c3] hover:bg-[#f5dca6] border border-[#d9a84e] text-[#6b3900] text-xs font-extrabold transition flex items-center gap-1.5">
             <span>🏫</span>
             <span>Σχολείο (Δευ–Παρ)</span>
           </button>
-          <button id="btn-preset-party" type="button"
+          <button id="btn-preset-oneoff" type="button"
             class="px-3 py-1.5 rounded-full bg-[#ede2f5] hover:bg-[#e1cff0] border border-[#c9a8e6] text-[#581c87] text-xs font-extrabold transition flex items-center gap-1.5">
-            <span>🎂</span>
-            <span>Πάρτι (Έκτακτο)</span>
-          </button>
-          <button id="btn-preset-doctor" type="button"
-            class="px-3 py-1.5 rounded-full bg-[#ede2f5] hover:bg-[#e1cff0] border border-[#c9a8e6] text-[#581c87] text-xs font-extrabold transition flex items-center gap-1.5">
-            <span>🩺</span>
-            <span>Γιατρός (Έκτακτο)</span>
+            <span>✨</span>
+            <span>Έκτακτο (Πάρτι / Ραντεβού)</span>
           </button>
         </div>
 
@@ -447,10 +435,10 @@
           <select id="act-child" required class="w-full rounded-xl border border-[#d4c3ac] bg-[#f4ece0] px-3 py-2.5 text-sm font-semibold text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]"></select>
         </div>
 
-        <!-- Ημέρα / Ημέρες (Επαναλαμβανόμενη επιλογή) -->
+        <!-- Ημέρες -->
         <div class="bg-[#f3eadc] border border-[#d9cab5] rounded-2xl p-3 space-y-2.5">
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <span id="act-days-label" class="text-xs font-bold text-[#5c4a3e]">📅 Ημέρες (διάλεξε μία ή περισσότερες)</span>
+            <span id="act-days-label" class="text-xs font-bold text-[#5c4a3e]">📅 Ημέρες</span>
             <div id="act-days-quick-btns" class="flex items-center gap-1.5">
               <button id="btn-days-weekdays" type="button"
                 class="px-2 py-0.5 rounded-lg bg-[#e7dac7] hover:bg-[#d9c8b0] border border-[#cbb89e] text-[11px] font-extrabold text-[#3a2e28] transition">
@@ -465,19 +453,11 @@
           <div id="act-days-picker" class="grid grid-cols-7 gap-1.5"></div>
         </div>
 
-        <!-- Τύπος: Μόνιμη vs Έκτακτη (Μίας Φοράς) -->
-        <label class="flex items-start gap-2.5 bg-[#ede2f5]/70 hover:bg-[#ede2f5] border border-[#c9a8e6] rounded-2xl p-3 cursor-pointer transition">
-          <input id="act-one-off" type="checkbox" class="mt-0.5 w-4 h-4 rounded accent-[#6b21a8] flex-shrink-0" />
-          <div class="min-w-0">
-            <span class="block text-xs font-extrabold text-[#3b0764]">✨ Μόνο για αυτή την εβδομάδα (Έκτακτο γεγονός)</span>
-            <span class="block text-[11px] font-medium text-[#581c87]">Ιδανικό για παιδικά πάρτι, γιατρό ή έκτακτους αγώνες — διαγράφεται αυτόματα στη «Νέα Εβδομάδα».</span>
-          </div>
-        </label>
-
+        <!-- Τίτλος & Εικονίδιο -->
         <div class="grid grid-cols-3 gap-3">
           <div class="col-span-2">
             <label for="act-title" class="block text-xs font-bold text-[#5c4a3e] mb-1">Δραστηριότητα</label>
-            <input id="act-title" type="text" required placeholder="π.χ. Σχολείο, Αγγλικά, Πάρτι..."
+            <input id="act-title" type="text" required placeholder="π.χ. Σχολείο, Αγγλικά, Ποδόσφαιρο..."
               class="w-full rounded-xl border border-[#d4c3ac] bg-[#f4ece0] px-3 py-2.5 text-sm font-semibold text-[#221a16] placeholder-[#94806e] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]" />
           </div>
           <div>
@@ -496,13 +476,12 @@
               <option value="🩰">🩰 Χορός</option>
               <option value="🎂">🎂 Πάρτι</option>
               <option value="🩺">🩺 Γιατρός</option>
-              <option value="🎭">🎭 Εκδήλωση</option>
               <option value="📌">📌 Άλλο</option>
             </select>
           </div>
         </div>
 
-        <!-- Ώρες & Αυτόματη Διάρκεια -->
+        <!-- Ώρες -->
         <div class="bg-[#f3eadc] border border-[#d9cab5] rounded-2xl p-3 space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-[#5c4a3e]">🕒 Ώρα Έναρξης & Λήξης</span>
@@ -515,40 +494,46 @@
                 class="w-full rounded-xl border border-[#d4c3ac] bg-[#fffaf2] px-3 py-2 text-sm font-bold text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]" />
             </div>
             <div>
-              <label for="act-end" class="block text-[11px] font-semibold text-[#6e5a4d] mb-1">Λήξη (Έλα / Παραλαβή)</label>
+              <label for="act-end" class="block text-[11px] font-semibold text-[#6e5a4d] mb-1">Λήξη (Έλα)</label>
               <input id="act-end" type="time" required value="18:00"
                 class="w-full rounded-xl border border-[#d4c3ac] bg-[#fffaf2] px-3 py-2 text-sm font-bold text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]" />
             </div>
           </div>
         </div>
 
-        <!-- Τοποθεσία / Πινέζα Google Maps -->
+        <!-- Έκτακτο γεγονός (μία φορά) -->
+        <label class="flex items-center gap-2.5 bg-[#f3eadc] border border-[#d9cab5] rounded-2xl px-3.5 py-2.5 cursor-pointer">
+          <input id="act-one-off" type="checkbox" class="w-4 h-4 rounded accent-[#6b21a8] flex-shrink-0" />
+          <span class="text-xs font-bold text-[#3a2e28]">✨ Μόνο για αυτή την εβδομάδα (διαγράφεται στη «Νέα Εβδομάδα»)</span>
+        </label>
+
+        <!-- Τοποθεσία -->
         <div class="space-y-2">
           <label for="act-pin-select" class="block text-xs font-bold text-[#5c4a3e]">📍 Τοποθεσία (Google Maps)</label>
           <select id="act-pin-select" class="w-full rounded-xl border border-[#d4c3ac] bg-[#f4ece0] px-3 py-2.5 text-sm font-semibold text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]"></select>
 
           <div id="custom-pin-box" class="hidden bg-[#e4f0f4] border border-[#9cc4d1] rounded-2xl p-3 space-y-2.5">
             <div class="flex gap-2">
-              <input id="custom-pin-query" type="text" placeholder="Όνομα ή διεύθυνση (π.χ. Παιδότοπος, Ιατρείο)"
+              <input id="custom-pin-query" type="text" placeholder="Όνομα ή διεύθυνση"
                 class="flex-1 rounded-xl border border-[#9cc4d1] bg-[#fffaf2] px-3 py-2 text-sm font-medium text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]" />
               <button id="btn-search-gmaps" type="button"
                 class="px-3 py-2 rounded-xl bg-[#1e4e68] hover:bg-[#163b4f] text-[#fffaf2] text-xs font-bold whitespace-nowrap transition">
-                🔍 Google Maps
+                🔍 Χάρτης
               </button>
             </div>
             <input id="custom-pin-url" type="text" inputmode="url" placeholder="Προαιρετικά: επικόλληση συνδέσμου Google Maps"
               class="w-full rounded-xl border border-[#9cc4d1] bg-[#fffaf2] px-3 py-2 text-xs font-medium text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]" />
             <label class="flex items-center gap-2 text-xs font-semibold text-[#143d52] cursor-pointer">
               <input id="custom-pin-save" type="checkbox" checked class="rounded text-[#1e4e68] focus:ring-[#1e4e68]" />
-              <span>Αποθήκευση στις προεπιλεγμένες πινέζες</span>
+              <span>Αποθήκευση στις πινέζες</span>
             </label>
           </div>
         </div>
 
-        <!-- Σημειώσεις (Κυλιόμενο Banner) -->
+        <!-- Σημείωση -->
         <div>
-          <label for="act-note" class="block text-xs font-bold text-[#5c4a3e] mb-1">📌 Έξτρα Σημείωση (εμφανίζεται ως κυλιόμενο banner)</label>
-          <input id="act-note" type="text" placeholder="π.χ. Δώρο για τον Γιώργο / Βιβλιάριο υγείας..."
+          <label for="act-note" class="block text-xs font-bold text-[#5c4a3e] mb-1">📌 Σημείωση (προαιρετικό)</label>
+          <input id="act-note" type="text" placeholder="π.χ. Στολή, δίδακτρα, δώρο..."
             class="w-full rounded-xl border border-[#d4c3ac] bg-[#f4ece0] px-3 py-2.5 text-sm font-medium text-[#221a16] placeholder-[#94806e] focus:outline-none focus:ring-2 focus:ring-[#b45309]" />
         </div>
 
@@ -559,7 +544,7 @@
           </button>
           <button id="btn-submit-activity" type="submit"
             class="flex-1 py-3 rounded-xl bg-[#241b16] hover:bg-[#3a2c24] disabled:opacity-60 text-[#fffaf2] font-bold text-sm shadow-sm transition">
-            💾 Αποθήκευση
+            Αποθήκευση
           </button>
         </div>
       </form>
@@ -567,7 +552,7 @@
   </div>
 
   <!-- =========================================================
-       MODAL: ΑΝΑΘΕΣΗ ΣΕ ΑΛΛΟΝ (ΠΑΠΠΟΥΣ / ΓΙΑΓΙΑ / ΦΙΛΟΣ)
+       MODAL: ΑΝΑΘΕΣΗ ΣΕ ΑΛΛΟΝ
   ========================================================== -->
   <div id="other-modal" data-modal-backdrop="other-modal" class="hidden fixed inset-0 z-40 bg-[#1c1410]/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-[#fbf6ee] w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#d6c5ae] modal-sheet-h overflow-y-auto p-5 space-y-4">
@@ -585,19 +570,19 @@
       </div>
 
       <div>
-        <label for="other-custom-name" class="block text-xs font-bold text-[#5c4a3e] mb-1">Ή γράψε συγκεκριμένο όνομα:</label>
-        <input id="other-custom-name" type="text" placeholder="π.χ. Θεία Μαρία, Μπαμπάς του Νίκου..."
+        <label for="other-custom-name" class="block text-xs font-bold text-[#5c4a3e] mb-1">Ή συγκεκριμένο όνομα:</label>
+        <input id="other-custom-name" type="text" placeholder="π.χ. Θεία Μαρία..."
           class="w-full rounded-xl border border-[#d4c3ac] bg-[#f4ece0] px-3 py-2.5 text-sm font-semibold text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#24592c]" />
       </div>
 
-      <label class="flex items-center gap-2 bg-[#f3eadc] border border-[#d9cab5] rounded-xl px-3 py-2 text-xs font-bold text-[#3a2e28] cursor-pointer">
+      <label id="other-lock-wrap" class="flex items-center gap-2 bg-[#f3eadc] border border-[#d9cab5] rounded-xl px-3 py-2 text-xs font-bold text-[#3a2e28] cursor-pointer">
         <input id="other-lock-default" type="checkbox" class="w-4 h-4 rounded accent-[#24592c]" />
-        <span>🔒 Κλείδωμα ως μόνιμη ανάθεση κάθε εβδομάδα</span>
+        <span>🔒 Μόνιμη ανάθεση κάθε εβδομάδα</span>
       </label>
 
       <div class="flex gap-2">
         <button type="button" data-close-modal="other-modal" class="flex-1 py-2.5 rounded-xl bg-[#e7dac7] text-[#3a2e28] font-bold text-sm">Άκυρο</button>
-        <button id="btn-confirm-other" type="button" class="flex-1 py-2.5 rounded-xl bg-[#24592c] hover:bg-[#1a4421] text-[#fffaf2] font-bold text-sm">✅ Επιβεβαίωση</button>
+        <button id="btn-confirm-other" type="button" class="flex-1 py-2.5 rounded-xl bg-[#24592c] hover:bg-[#1a4421] text-[#fffaf2] font-bold text-sm">Επιβεβαίωση</button>
       </div>
     </div>
   </div>
@@ -625,13 +610,13 @@
 
       <div class="flex gap-2">
         <button type="button" data-close-modal="cancel-modal" class="flex-1 py-2.5 rounded-xl bg-[#e7dac7] text-[#3a2e28] font-bold text-sm">Άκυρο</button>
-        <button id="btn-confirm-cancel" type="button" class="flex-1 py-2.5 rounded-xl bg-[#241b16] hover:bg-[#3a2c24] text-[#fffaf2] font-bold text-sm">🌧️ Ακύρωση</button>
+        <button id="btn-confirm-cancel" type="button" class="flex-1 py-2.5 rounded-xl bg-[#241b16] hover:bg-[#3a2c24] text-[#fffaf2] font-bold text-sm">Ακύρωση</button>
       </div>
     </div>
   </div>
 
   <!-- =========================================================
-       MODAL: ΝΕΑ ΕΒΔΟΜΑΔΑ (ΕΠΑΝΑΦΟΡΑ)
+       MODAL: ΝΕΑ ΕΒΔΟΜΑΔΑ
   ========================================================== -->
   <div id="new-week-modal" data-modal-backdrop="new-week-modal" class="hidden fixed inset-0 z-40 bg-[#1c1410]/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-[#fbf6ee] w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#d6c5ae] modal-sheet-h overflow-y-auto p-5 space-y-4">
@@ -639,7 +624,7 @@
         <h2 class="text-base font-extrabold text-[#221a16]">🔄 Προετοιμασία Νέας Εβδομάδας</h2>
         <button type="button" data-close-modal="new-week-modal" class="p-2 rounded-xl bg-[#e7dac7] text-[#3a2e28] font-bold text-sm">✕</button>
       </div>
-      <p class="text-xs text-[#5c4a3e]">Οι μόνιμες δραστηριότητες, οι κλειδωμένες αναθέσεις (🔒) και οι πινέζες σας παραμένουν ανέπαφες. Διάλεξε τι θέλεις να επαναφέρεις:</p>
+      <p class="text-xs text-[#5c4a3e]">Οι μόνιμες δραστηριότητες, οι κλειδωμένες αναθέσεις (🔒) και οι πινέζες παραμένουν ανέπαφες.</p>
 
       <div class="space-y-2.5 bg-[#f3eadc] p-3.5 rounded-2xl border border-[#d9cab5] text-sm font-semibold text-[#221a16]">
         <label class="flex items-center gap-2.5 cursor-pointer">
@@ -660,25 +645,25 @@
         <label class="flex items-start gap-2.5 cursor-pointer">
           <input id="nw-remove-oneoff" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded accent-[#6b21a8]" />
           <span class="leading-snug">
-            Αυτόματη διαγραφή έκτακτων γεγονότων (✨)
+            Διαγραφή έκτακτων γεγονότων αυτής της εβδομάδας (✨)
             <span id="nw-oneoff-hint" class="block text-[11px] font-bold text-[#581c87]"></span>
           </span>
         </label>
         <label class="flex items-center gap-2.5 cursor-pointer">
           <input id="nw-reset-notes" type="checkbox" class="w-4 h-4 rounded accent-[#1e4e68]" />
-          <span>Καθαρισμός σημειώσεων στις μόνιμες δραστηριότητες (📌)</span>
+          <span>Καθαρισμός σημειώσεων (📌)</span>
         </label>
       </div>
 
       <div class="flex gap-2">
         <button type="button" data-close-modal="new-week-modal" class="flex-1 py-2.5 rounded-xl bg-[#e7dac7] text-[#3a2e28] font-bold text-sm">Άκυρο</button>
-        <button id="btn-confirm-new-week" type="button" class="flex-1 py-2.5 rounded-xl bg-[#1e4e68] hover:bg-[#163b4f] text-[#fffaf2] font-bold text-sm">🔄 Επαναφορά</button>
+        <button id="btn-confirm-new-week" type="button" class="flex-1 py-2.5 rounded-xl bg-[#1e4e68] hover:bg-[#163b4f] text-[#fffaf2] font-bold text-sm">Επαναφορά</button>
       </div>
     </div>
   </div>
 
   <!-- =========================================================
-       MODAL: ΕΠΙΒΕΒΑΙΩΣΗ ΔΙΑΓΡΑΦΗΣ
+       MODAL: ΔΙΑΓΡΑΦΗ
   ========================================================== -->
   <div id="delete-modal" data-modal-backdrop="delete-modal" class="hidden fixed inset-0 z-40 bg-[#1c1410]/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-[#fbf6ee] w-full max-w-sm rounded-3xl shadow-2xl border border-[#d6c5ae] p-5 space-y-4">
@@ -708,7 +693,7 @@
   </div>
 
   <!-- =========================================================
-       MODAL: ΡΥΘΜΙΣΕΙΣ (ΠΑΙΔΙΑ / ΠΙΝΕΖΕΣ / ΕΙΔΟΠΟΙΗΣΕΙΣ NTFY)
+       MODAL: ΡΥΘΜΙΣΕΙΣ
   ========================================================== -->
   <div id="settings-modal" data-modal-backdrop="settings-modal" class="hidden fixed inset-0 z-40 bg-[#1c1410]/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-[#fbf6ee] w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#d6c5ae] modal-sheet-h flex flex-col">
@@ -717,7 +702,6 @@
         <button type="button" data-close-modal="settings-modal" class="p-2 rounded-xl bg-[#e7dac7] text-[#3a2e28] font-bold text-sm">✕</button>
       </div>
 
-      <!-- Καρτέλες Ρυθμίσεων -->
       <div class="px-5 pb-3 border-b border-[#e5d8c5]">
         <div class="grid grid-cols-3 gap-1 bg-[#e5d8c5] p-1 rounded-2xl text-xs font-bold">
           <button type="button" data-settings-tab="children" class="settings-tab-btn py-2 px-2 rounded-xl transition">👶 Παιδιά</button>
@@ -727,43 +711,43 @@
       </div>
 
       <div class="p-5 overflow-y-auto flex-1 space-y-4">
-        <!-- TAB 1: ΠΑΙΔΙΑ & ΧΡΩΜΑΤΑ -->
+        <!-- TAB 1: ΠΑΙΔΙΑ -->
         <div id="settings-panel-children" class="space-y-4">
           <div id="children-settings-list" class="space-y-3"></div>
           <button id="btn-save-children" type="button" class="w-full py-3 rounded-xl bg-[#241b16] hover:bg-[#3a2c24] text-[#fffaf2] font-bold text-sm transition">
-            💾 Αποθήκευση Παιδιών & Χρωμάτων
+            Αποθήκευση Παιδιών & Χρωμάτων
           </button>
 
           <div class="pt-3 border-t border-[#dfd2bf] space-y-2">
-            <p class="text-[11px] font-bold text-[#6e5a4d]">🧪 Δοκιμή Προεπισκόπησης (Δευτέρα – Κυριακή)</p>
+            <p class="text-[11px] font-bold text-[#6e5a4d]">Δοκιμαστικά Δεδομένα</p>
             <button id="btn-load-demo-week" type="button"
               class="w-full py-2.5 px-3 rounded-xl bg-[#fae8c3] hover:bg-[#f5dca6] border border-[#d9a84e] text-[#6b3900] font-bold text-xs transition">
-              🧪 Φόρτωση Δοκιμαστικού Προγράμματος (7 ημέρες)
+              Φόρτωση Δοκιμαστικού Προγράμματος (7 ημέρες)
             </button>
           </div>
         </div>
 
-        <!-- TAB 2: ΠΙΝΕΖΕΣ GOOGLE MAPS -->
+        <!-- TAB 2: ΠΙΝΕΖΕΣ -->
         <div id="settings-panel-pins" class="hidden space-y-4">
           <div class="bg-[#f3eadc] border border-[#d9cab5] rounded-2xl p-3 space-y-2.5">
             <p class="text-xs font-extrabold text-[#3a2e28]">+ Νέα Πινέζα Google Maps</p>
-            <input id="new-pin-name" type="text" placeholder="Όνομα (π.χ. Σχολείο, Φροντιστήριο Αγγλικών)"
+            <input id="new-pin-name" type="text" placeholder="Όνομα (π.χ. Σχολείο, Αγγλικά)"
               class="w-full rounded-xl border border-[#d4c3ac] bg-[#fffaf2] px-3 py-2 text-sm font-medium text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]" />
             <input id="new-pin-query" type="text" placeholder="Διεύθυνση ή link Google Maps"
               class="w-full rounded-xl border border-[#d4c3ac] bg-[#fffaf2] px-3 py-2 text-sm font-medium text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]" />
             <button id="btn-add-pin" type="button" class="w-full py-2.5 rounded-xl bg-[#1e4e68] hover:bg-[#163b4f] text-[#fffaf2] font-bold text-xs transition">
-              + Προσθήκη Πινέζας
+              Προσθήκη Πινέζας
             </button>
           </div>
           <div id="pins-settings-list" class="space-y-2"></div>
         </div>
 
-        <!-- TAB 3: PUSH ΕΙΔΟΠΟΙΗΣΕΙΣ (NTFY) -->
+        <!-- TAB 3: PUSH NTFY -->
         <div id="settings-panel-push" class="hidden space-y-4">
           <div class="flex items-center justify-between bg-[#ede2f5] border border-[#c9a8e6] rounded-2xl p-3.5">
             <div>
               <p class="text-sm font-extrabold text-[#3b0764]">Push Ειδοποιήσεις (ntfy)</p>
-              <p class="text-[11px] text-[#581c87] font-medium">Ενημέρωση και με κλειστή οθόνη σε Android & iPhone</p>
+              <p class="text-[11px] text-[#581c87] font-medium">Άμεση ενημέρωση σε iPhone, iPad & Android</p>
             </div>
             <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
               <input id="push-enabled-toggle" type="checkbox" class="sr-only peer" />
@@ -774,7 +758,7 @@
           <div class="flex items-center justify-between gap-3 bg-[#f3eadc] border border-[#d9cab5] rounded-2xl p-3.5">
             <div>
               <p class="text-sm font-extrabold text-[#221a16]">⏰ Υπενθύμιση 10 λεπτά πριν</p>
-              <p class="text-[11px] text-[#5c4a3e] font-medium">Αυτόματος έλεγχος κάθε 5 λεπτά — καμία ειδοποίηση αν η δραστηριότητα ακυρωθεί ή διαγραφεί.</p>
+              <p class="text-[11px] text-[#5c4a3e] font-medium">Αυτόματος έλεγχος πριν από κάθε ενεργή μετακίνηση.</p>
             </div>
             <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
               <input id="push-reminder10m-toggle" type="checkbox" class="sr-only peer" />
@@ -783,7 +767,7 @@
           </div>
 
           <div class="space-y-2">
-            <label for="push-family-code" class="block text-xs font-bold text-[#5c4a3e]">🔑 Μυστικός Κωδικός Οικογένειας (ntfy prefix)</label>
+            <label for="push-family-code" class="block text-xs font-bold text-[#5c4a3e]">🔑 Κωδικός Οικογένειας (ntfy)</label>
             <div class="flex gap-2">
               <input id="push-family-code" type="text" placeholder="π.χ. family-84sz-ag43"
                 class="flex-1 rounded-xl border border-[#d4c3ac] bg-[#f4ece0] px-3 py-2.5 text-sm font-mono font-bold text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#6b21a8]" />
@@ -796,14 +780,14 @@
             <p class="text-xs font-extrabold text-[#3a2e28]">📲 Topics για την εφαρμογή ntfy:</p>
             <div class="flex items-center justify-between gap-2 bg-[#fffaf2] border border-[#d9cab5] rounded-xl px-3 py-2">
               <div class="min-w-0">
-                <p class="text-[10px] font-bold text-[#1e4e68]">👨 Κινητό Μπαμπά</p>
+                <p class="text-[10px] font-bold text-[#1e4e68]">👨 Μπαμπάς</p>
                 <p id="topic-dad-display" class="text-xs font-mono font-bold text-[#221a16] truncate"></p>
               </div>
               <button id="btn-copy-dad-topic" type="button" class="px-2.5 py-1.5 rounded-lg bg-[#dfeef4] hover:bg-[#cbe3ec] text-[#143d52] text-xs font-bold flex-shrink-0">Αντιγραφή</button>
             </div>
             <div class="flex items-center justify-between gap-2 bg-[#fffaf2] border border-[#d9cab5] rounded-xl px-3 py-2">
               <div class="min-w-0">
-                <p class="text-[10px] font-bold text-[#9f2f4b]">👩 Κινητό Μαμάς</p>
+                <p class="text-[10px] font-bold text-[#9f2f4b]">👩 Μαμά</p>
                 <p id="topic-mom-display" class="text-xs font-mono font-bold text-[#221a16] truncate"></p>
               </div>
               <button id="btn-copy-mom-topic" type="button" class="px-2.5 py-1.5 rounded-lg bg-[#f9e3e8] hover:bg-[#f2ced6] text-[#7c1d36] text-xs font-bold flex-shrink-0">Αντιγραφή</button>
@@ -811,7 +795,7 @@
           </div>
 
           <button id="btn-save-push" type="button" class="w-full py-3 rounded-xl bg-[#6b21a8] hover:bg-[#581c87] text-[#fffaf2] font-bold text-sm transition">
-            💾 Αποθήκευση Κωδικού & Ρυθμίσεων
+            Αποθήκευση Ρυθμίσεων
           </button>
 
           <div class="grid grid-cols-2 gap-2 pt-1">
@@ -851,7 +835,7 @@
     const scheduleDocRef = doc(db, "family_schedules", "main");
 
     // =========================================================
-    // 2. ΣΤΑΘΕΡΕΣ & ΑΡΧΙΚΑ / ΔΟΚΙΜΑΣΤΙΚΑ ΔΕΔΟΜΕΝΑ
+    // 2. ΣΤΑΘΕΡΕΣ & ΠΡΟΕΠΙΛΕΓΜΕΝΑ ΔΕΔΟΜΕΝΑ
     // =========================================================
     const DAYS = [
       { id: 1, name: "Δευτέρα", short: "Δευ" },
@@ -864,36 +848,15 @@
     ];
 
     const COLOR_PALETTE = [
-      { id: "blue", label: "Ηλεκτρίκ Μπλε", hex: "#2563eb", pillText: "#ffffff", bg: "bg-[#dbeafe]", text: "text-[#1d4ed8]", border: "border-[#60a5fa]", ring: "ring-[#2563eb]" },
-      { id: "emerald", label: "Ζωηρό Λάιμ", hex: "#84cc16", pillText: "#1a2e05", bg: "bg-[#ecfccb]", text: "text-[#365314]", border: "border-[#a3e635]", ring: "ring-[#65a30d]" },
-      { id: "rose", label: "Ζωντανό Φούξια", hex: "#db2777", pillText: "#ffffff", bg: "bg-[#fce7f3]", text: "text-[#9d174d]", border: "border-[#f472b6]", ring: "ring-[#db2777]" },
-      { id: "cyan", label: "Ηλεκτρίκ Τυρκουάζ", hex: "#06b6d4", pillText: "#062c33", bg: "bg-[#cffafe]", text: "text-[#0e7490]", border: "border-[#22d3ee]", ring: "ring-[#06b6d4]" },
-      { id: "amber", label: "Ηλιόλουστο Κίτρινο", hex: "#facc15", pillText: "#291d03", bg: "bg-[#fef9c3]", text: "text-[#854d0e]", border: "border-[#facc15]", ring: "ring-[#eab308]" },
-      { id: "violet", label: "Έντονο Βιολετί", hex: "#7c3aed", pillText: "#ffffff", bg: "bg-[#ede9fe]", text: "text-[#5b21b6]", border: "border-[#a78bfa]", ring: "ring-[#7c3aed]" },
-      { id: "orange", label: "Ζωηρό Πορτοκαλί", hex: "#f97316", pillText: "#ffffff", bg: "bg-[#ffedd5]", text: "text-[#c2410c]", border: "border-[#fb923c]", ring: "ring-[#f97316]" },
-      { id: "indigo", label: "Ρουαγιάλ Ινδικό", hex: "#4f46e5", pillText: "#ffffff", bg: "bg-[#e0e7ff]", text: "text-[#3730a3]", border: "border-[#818cf8]", ring: "ring-[#4f46e5]" }
+      { id: "blue", label: "Μπλε", hex: "#2563eb", pillText: "#ffffff", bg: "bg-[#dbeafe]", text: "text-[#1d4ed8]", border: "border-[#60a5fa]" },
+      { id: "emerald", label: "Λάιμ", hex: "#84cc16", pillText: "#1a2e05", bg: "bg-[#ecfccb]", text: "text-[#365314]", border: "border-[#a3e635]" },
+      { id: "rose", label: "Φούξια", hex: "#db2777", pillText: "#ffffff", bg: "bg-[#fce7f3]", text: "text-[#9d174d]", border: "border-[#f472b6]" },
+      { id: "cyan", label: "Τυρκουάζ", hex: "#06b6d4", pillText: "#062c33", bg: "bg-[#cffafe]", text: "text-[#0e7490]", border: "border-[#22d3ee]" },
+      { id: "amber", label: "Κίτρινο", hex: "#facc15", pillText: "#291d03", bg: "bg-[#fef9c3]", text: "text-[#854d0e]", border: "border-[#facc15]" },
+      { id: "violet", label: "Βιολετί", hex: "#7c3aed", pillText: "#ffffff", bg: "bg-[#ede9fe]", text: "text-[#5b21b6]", border: "border-[#a78bfa]" },
+      { id: "orange", label: "Πορτοκαλί", hex: "#f97316", pillText: "#ffffff", bg: "bg-[#ffedd5]", text: "text-[#c2410c]", border: "border-[#fb923c]" },
+      { id: "indigo", label: "Ινδικό", hex: "#4f46e5", pillText: "#ffffff", bg: "bg-[#e0e7ff]", text: "text-[#3730a3]", border: "border-[#818cf8]" }
     ];
-
-    const QUICK_PINGS = {
-      started: {
-        shortLabel: "🚗 Ξεκίνησα!",
-        buildNotif: (role, act, child, legLabel) => `🚗 ${roleWithArticle(role, true)} ξεκίνησε για ${act.title} (${child.name} • ${legLabel})`,
-        buildPushTitle: (act, child) => `🚗 Ξεκίνησα! ${act.title} (${child.name})`,
-        buildPushMsg: (role, _act, _child, legLabel, timeStr) => `${roleWithArticle(role, true)} ξεκίνησε για το ${legLabel} στις ${timeStr}.`
-      },
-      traffic: {
-        shortLabel: "🚦 Κίνηση (+10')",
-        buildNotif: (role, act, child) => `🚦 ${roleWithArticle(role, true)} έχει κίνηση (+10') • ${act.title} (${child.name})`,
-        buildPushTitle: (act) => `🚦 Κίνηση (+10') • ${act.title}`,
-        buildPushMsg: (role, _act, child, legLabel, timeStr) => `${roleWithArticle(role, true)} ενημερώνει για καθυστέρηση ~10' στο ${legLabel} (${child.name}, ${timeStr}).`
-      },
-      ready: {
-        shortLabel: "🎒 Έτοιμα!",
-        buildNotif: (role, act, child) => `🎒 ${roleWithArticle(role, true)}: Έτοιμα τα πράγματα για ${act.title} (${child.name})`,
-        buildPushTitle: (_act, child) => `🎒 Έτοιμα τα πράγματα! (${child.name})`,
-        buildPushMsg: (role, act, _child, legLabel, timeStr) => `${roleWithArticle(role, true)} ετοίμασε τα πράγματα για ${act.title} (${legLabel} στις ${timeStr}).`
-      }
-    };
 
     function generateFamilyCode() {
       const part = () => Math.random().toString(36).substring(2, 6);
@@ -910,9 +873,8 @@
         completed: false,
         completedAt: null,
         reminderSentKey: null,
-        lastPing: null,
         isDefault: false,
-        defaultConfig: null // { status: "confirmed" | "other", assignee: "dad" | "mom" | null, otherName: "" }
+        defaultConfig: null
       };
     }
 
@@ -921,9 +883,7 @@
         {
           id: "a1", childId: c1Id, day: 1, title: "Αγγλικά", icon: "🇬🇧",
           startTime: "17:00", endTime: "18:30", pinId: "p1", customPin: null,
-          note: "Να δώσουμε τα δίδακτρα (50€) στη γραμματεία",
-          oneOff: false,
-          cancelled: false, cancelReason: "",
+          note: "", oneOff: false, cancelled: false, cancelReason: "",
           dropoff: {
             ...createEmptyLeg(),
             status: "confirmed", assignee: "mom", assignedBy: "mom", updatedAt: "09:15",
@@ -934,122 +894,45 @@
         {
           id: "a2", childId: c2Id, day: 1, title: "Taekwondo", icon: "🥋",
           startTime: "18:15", endTime: "19:30", pinId: "p3", customPin: null,
-          note: "Μην ξεχάσεις τη στολή και το παγούρι!",
-          oneOff: false,
-          cancelled: false, cancelReason: "",
+          note: "", oneOff: false, cancelled: false, cancelReason: "",
           dropoff: createEmptyLeg(),
-          pickup: {
-            ...createEmptyLeg(),
-            status: "other", otherName: "Παππούς", assignedBy: "mom", updatedAt: "10:05",
-            isDefault: true, defaultConfig: { status: "other", assignee: null, otherName: "Παππούς" }
-          }
+          pickup: { ...createEmptyLeg(), status: "other", otherName: "Παππούς", assignedBy: "mom", updatedAt: "10:05" }
         },
         {
           id: "a3", childId: c1Id, day: 2, title: "Ποδόσφαιρο", icon: "⚽",
           startTime: "17:30", endTime: "19:00", pinId: "p2", customPin: null,
-          note: "Επικαλαμίδες και ζακέτα για μετά",
-          oneOff: false,
-          cancelled: false, cancelReason: "",
+          note: "", oneOff: false, cancelled: false, cancelReason: "",
           dropoff: { ...createEmptyLeg(), status: "confirmed", assignee: "dad", assignedBy: "dad", updatedAt: "11:10" },
           pickup: { ...createEmptyLeg(), status: "swap", assignee: "dad", assignedBy: "dad", updatedAt: "14:20" }
         },
         {
-          id: "a4", childId: c2Id, day: 2, title: "Γαλλικά", icon: "🇫🇷",
+          id: "a4", childId: c2Id, day: 3, title: "Γαλλικά", icon: "🇫🇷",
           startTime: "16:30", endTime: "18:00", pinId: "p4", customPin: null,
-          note: "",
-          oneOff: false,
-          cancelled: false, cancelReason: "",
+          note: "", oneOff: false, cancelled: false, cancelReason: "",
           dropoff: { ...createEmptyLeg(), status: "confirmed", assignee: "mom", assignedBy: "mom", updatedAt: "08:50" },
           pickup: createEmptyLeg()
         },
         {
-          id: "a5", childId: c1Id, day: 3, title: "Αγγλικά", icon: "🇬🇧",
-          startTime: "17:00", endTime: "18:30", pinId: "p1", customPin: null,
-          note: "Έχουν τεστ — να έχει μαζί το workbook",
-          oneOff: false,
-          cancelled: false, cancelReason: "",
-          dropoff: { ...createEmptyLeg(), status: "other", otherName: "Γιαγιά", assignedBy: "dad", updatedAt: "12:00" },
-          pickup: { ...createEmptyLeg(), status: "confirmed", assignee: "mom", assignedBy: "mom", updatedAt: "12:15" }
-        },
-        {
-          id: "a6", childId: c2Id, day: 3, title: "Taekwondo", icon: "🥋",
-          startTime: "18:30", endTime: "19:45", pinId: "p3", customPin: null,
-          note: "",
-          oneOff: false,
-          cancelled: false, cancelReason: "",
-          dropoff: createEmptyLeg(),
-          pickup: createEmptyLeg()
-        },
-        {
-          id: "a7", childId: c1Id, day: 4, title: "Ποδόσφαιρο", icon: "⚽",
-          startTime: "17:30", endTime: "19:00", pinId: "p2", customPin: null,
-          note: "",
-          oneOff: false,
-          cancelled: true, cancelReason: "Βροχή / Καιρός",
-          dropoff: createEmptyLeg(),
-          pickup: createEmptyLeg()
-        },
-        {
-          id: "a8", childId: c2Id, day: 4, title: "Γαλλικά", icon: "🇫🇷",
-          startTime: "16:30", endTime: "18:00", pinId: "p4", customPin: null,
-          note: "Φωτοτυπίες για το project",
-          oneOff: false,
-          cancelled: false, cancelReason: "",
-          dropoff: { ...createEmptyLeg(), status: "confirmed", assignee: "dad", assignedBy: "dad", updatedAt: "15:00", completed: true, completedAt: "16:28" },
-          pickup: { ...createEmptyLeg(), status: "confirmed", assignee: "mom", assignedBy: "mom", updatedAt: "15:10", completed: true, completedAt: "18:03" }
-        },
-        {
-          id: "a9", childId: c1Id, day: 5, title: "Αγγλικά", icon: "🇬🇧",
+          id: "a5", childId: c1Id, day: 5, title: "Αγγλικά", icon: "🇬🇧",
           startTime: "17:30", endTime: "19:00", pinId: "p1", customPin: null,
-          note: "Να πάρουμε το νέο βιβλίο από τη γραμματεία",
-          oneOff: false,
-          cancelled: false, cancelReason: "",
-          dropoff: { ...createEmptyLeg(), status: "confirmed", assignee: "mom", assignedBy: "mom", updatedAt: "16:40", completed: true, completedAt: "17:27" },
+          note: "", oneOff: false, cancelled: false, cancelReason: "",
+          dropoff: { ...createEmptyLeg(), status: "confirmed", assignee: "mom", assignedBy: "mom", updatedAt: "16:40" },
           pickup: { ...createEmptyLeg(), status: "confirmed", assignee: "dad", assignedBy: "dad", updatedAt: "16:45" }
         },
         {
-          id: "a10", childId: c2Id, day: 5, title: "Taekwondo", icon: "🥋",
-          startTime: "19:15", endTime: "20:30", pinId: "p3", customPin: null,
-          note: "Προπόνηση για εξετάσεις ζώνης!",
-          oneOff: false,
-          cancelled: false, cancelReason: "",
-          dropoff: createEmptyLeg(),
-          pickup: { ...createEmptyLeg(), status: "confirmed", assignee: "mom", assignedBy: "mom", updatedAt: "17:00" }
-        },
-        {
-          id: "a11", childId: c1Id, day: 6, title: "Αγώνας Ποδοσφαίρου", icon: "⚽",
-          startTime: "10:30", endTime: "12:00", pinId: "p2", customPin: null,
-          note: "Δεύτερη εμφάνιση & μπουκάλι νερό",
-          oneOff: true,
-          cancelled: false, cancelReason: "",
-          dropoff: { ...createEmptyLeg(), status: "confirmed", assignee: "dad", assignedBy: "dad", updatedAt: "18:00" },
-          pickup: { ...createEmptyLeg(), status: "confirmed", assignee: "dad", assignedBy: "dad", updatedAt: "18:00" }
-        },
-        {
-          id: "a12", childId: c2Id, day: 6, title: "Πάρτι Γενεθλίων", icon: "🎂",
+          id: "a6", childId: c2Id, day: 6, title: "Παιδικό Πάρτι", icon: "🎂",
           startTime: "17:30", endTime: "20:00", pinId: "", customPin: null,
-          note: "Δώρο για τη συμμαθήτρια!",
-          oneOff: true,
-          cancelled: false, cancelReason: "",
+          note: "Δώρο γενεθλίων", oneOff: true, cancelled: false, cancelReason: "",
           dropoff: { ...createEmptyLeg(), status: "confirmed", assignee: "mom", assignedBy: "mom", updatedAt: "18:05" },
-          pickup: { ...createEmptyLeg(), status: "other", otherName: "Φίλος / Γονιός", assignedBy: "mom", updatedAt: "18:10" }
-        },
-        {
-          id: "a13", childId: c2Id, day: 0, title: "Σεμινάριο Taekwondo", icon: "🥋",
-          startTime: "11:00", endTime: "12:30", pinId: "p3", customPin: null,
-          note: "Μαζί με προστατευτικά και ζώνη",
-          oneOff: true,
-          cancelled: false, cancelReason: "",
-          dropoff: createEmptyLeg(),
-          pickup: createEmptyLeg()
+          pickup: { ...createEmptyLeg(), status: "confirmed", assignee: "dad", assignedBy: "dad", updatedAt: "18:10" }
         }
       ];
     }
 
     const DEFAULT_STATE = {
       children: [
-        { id: "c1", name: "Παιδί 1", color: "blue" },
-        { id: "c2", name: "Παιδί 2", color: "emerald" }
+        { id: "c1", name: "Παιδί 1", color: "amber" },
+        { id: "c2", name: "Παιδί 2", color: "blue" }
       ],
       pins: [
         { id: "p0", name: "Σχολείο", query: "Σχολείο", url: "" },
@@ -1068,16 +951,16 @@
     };
 
     // =========================================================
-    // 3. ΚΑΤΑΣΤΑΣΗ ΕΦΑΡΜΟΓΗΣ (STATE)
+    // 3. ΚΑΤΑΣΤΑΣΗ ΕΦΑΡΜΟΓΗΣ
     // =========================================================
     function safeStorageGet(key, fallback = null) {
       try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; }
     }
     function safeStorageSet(key, val) {
-      try { localStorage.setItem(key, val); } catch { /* ignore in private mode */ }
+      try { localStorage.setItem(key, val); } catch {}
     }
     function safeStorageRemove(key) {
-      try { localStorage.removeItem(key); } catch { /* ignore in private mode */ }
+      try { localStorage.removeItem(key); } catch {}
     }
 
     let state = structuredClone(DEFAULT_STATE);
@@ -1098,7 +981,6 @@
     let isSubmittingActivity = false;
     let isModalActionBusy = false;
     const busyLegKeys = new Set();
-    const quickPingCooldowns = new Map();
     let confettiAnimId = null;
 
     // =========================================================
@@ -1116,9 +998,6 @@
     }
     function roleAccusative(role) {
       return role === "dad" ? "τον Μπαμπά" : "τη Μαμά";
-    }
-    function roleToDative(role) {
-      return role === "dad" ? "στον Μπαμπά" : "στη Μαμά";
     }
     function roleEmoji(role) {
       return role === "dad" ? "👨" : "👩";
@@ -1193,7 +1072,7 @@
       return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pin.query || pin.name)}`;
     }
     function normalizeText(str) {
-      return String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      return String(str || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     }
     function escapeHtml(str) {
       return String(str || "")
@@ -1204,7 +1083,7 @@
         .replace(/'/g, "&#39;");
     }
 
-    // Βοηθητικά για Μόνιμες/Κλειδωμένες Αναθέσεις (Default Driver)
+    // Μόνιμες Αναθέσεις (Default Lock)
     function extractDefaultConfig(leg) {
       if (!leg) return null;
       if ((leg.status === "confirmed" || leg.status === "swap") && leg.assignee) {
@@ -1287,7 +1166,7 @@
 
     function ensureConnected() {
       if (!isCloudConnected) {
-        showToast("⏳ Περίμενε 1 δευτερόλεπτο να συνδεθεί το Live Sync...", "warning");
+        showToast("⏳ Σύνδεση με το Live Sync...", "warning");
         return false;
       }
       return true;
@@ -1300,7 +1179,7 @@
           await navigator.clipboard.writeText(text);
           return true;
         }
-      } catch { /* fallback below */ }
+      } catch {}
       try {
         const ta = document.createElement("textarea");
         ta.value = text;
@@ -1333,11 +1212,11 @@
         el.style.opacity = "0";
         el.style.transition = "opacity 0.25s ease";
         setTimeout(() => el.remove(), 260);
-      }, 3600);
+      }, 3400);
     }
 
     // =========================================================
-    // 4Β. ΚΟΜΦΕΤΙ (LIGHTWEIGHT CANVAS CELEBRATION)
+    // 4Β. ΔΙΑΚΡΙΤΙΚΟ ΚΟΜΦΕΤΙ ΟΛΟΚΛΗΡΩΣΗΣ
     // =========================================================
     function launchConfetti() {
       const canvas = document.getElementById("confetti-canvas");
@@ -1354,22 +1233,22 @@
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
 
-      const palette = ["#1e4e68", "#9f2f4b", "#c25918", "#1f5c3a", "#d9a441", "#6d3b7d"];
-      const particles = Array.from({ length: 75 }, () => ({
+      const palette = ["#1e4e68", "#9f2f4b", "#c25918", "#1f5c3a", "#d9a441"];
+      const particles = Array.from({ length: 65 }, () => ({
         x: canvas.width * (0.15 + Math.random() * 0.7),
-        y: -10 - Math.random() * 120,
-        w: 6 + Math.random() * 6,
-        h: 4 + Math.random() * 5,
-        vx: (Math.random() - 0.5) * 4.5,
-        vy: 2.8 + Math.random() * 3.8,
+        y: -10 - Math.random() * 100,
+        w: 6 + Math.random() * 5,
+        h: 4 + Math.random() * 4,
+        vx: (Math.random() - 0.5) * 4,
+        vy: 2.8 + Math.random() * 3.5,
         rot: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.18,
+        vRot: (Math.random() - 0.5) * 0.16,
         color: palette[Math.floor(Math.random() * palette.length)],
         opacity: 1
       }));
 
       const startTime = performance.now();
-      const duration = 2600;
+      const duration = 2400;
 
       function tick(now) {
         const elapsed = now - startTime;
@@ -1381,8 +1260,8 @@
           p.y += p.vy;
           p.vy += 0.06;
           p.rot += p.vRot;
-          if (elapsed > duration - 700) {
-            p.opacity = Math.max(0, 1 - (elapsed - (duration - 700)) / 700);
+          if (elapsed > duration - 650) {
+            p.opacity = Math.max(0, 1 - (elapsed - (duration - 650)) / 650);
           }
           if (p.y < canvas.height + 20 && p.opacity > 0.02) {
             alive++;
@@ -1460,8 +1339,7 @@
     }
 
     // =========================================================
-    // 5. ΑΠΟΣΤΟΛΗ ΑΜΕΣΩΝ PUSH ΕΙΔΟΠΟΙΗΣΕΩΝ ΜΕΣΩ NTFY.SH
-    // (Οι υπενθυμίσεις -10λ στέλνονται ζωντανά από GitHub Actions)
+    // 5. ΑΠΟΣΤΟΛΗ PUSH ΕΙΔΟΠΟΙΗΣΕΩΝ (NTFY.SH)
     // =========================================================
     async function sendNtfyPush(targetRole, title, message, priority = 4, overrideSettings = null) {
       const ps = overrideSettings || state.pushSettings;
@@ -1470,17 +1348,15 @@
       if (!cleanCode) return false;
       const topic = `${cleanCode}-${targetRole}`;
 
-      const payload = {
-        topic,
-        title,
-        message,
-        priority: Number(priority) || 4
-      };
-
       try {
         const res = await fetch("https://ntfy.sh", {
           method: "POST",
-          body: JSON.stringify(payload)
+          body: JSON.stringify({
+            topic,
+            title,
+            message,
+            priority: Number(priority) || 4
+          })
         });
         return res.ok;
       } catch (err) {
@@ -1505,36 +1381,27 @@
     }
 
     function normalizeLeg(leg) {
+      const raw = leg && typeof leg === "object" ? leg : {};
       const merged = {
-        ...createEmptyLeg(),
-        ...(leg && typeof leg === "object" ? leg : {})
+        status: ["pending", "confirmed", "swap", "other"].includes(raw.status) ? raw.status : "pending",
+        assignee: raw.assignee === "dad" || raw.assignee === "mom" ? raw.assignee : null,
+        otherName: String(raw.otherName || ""),
+        assignedBy: raw.assignedBy || null,
+        updatedAt: raw.updatedAt ? formatCompactTime(raw.updatedAt) : null,
+        completed: Boolean(raw.completed),
+        completedAt: raw.completedAt ? formatCompactTime(raw.completedAt) : null,
+        reminderSentKey: raw.reminderSentKey || null,
+        isDefault: Boolean(raw.isDefault),
+        defaultConfig: null
       };
-      if (!["pending", "confirmed", "swap", "other"].includes(merged.status)) {
-        merged.status = "pending";
-      }
-      if (merged.completedAt) {
-        merged.completedAt = formatCompactTime(merged.completedAt);
-      }
-      if (merged.updatedAt) {
-        merged.updatedAt = formatCompactTime(merged.updatedAt);
-      }
-      if (merged.lastPing && merged.lastPing.time) {
-        merged.lastPing = {
-          ...merged.lastPing,
-          time: formatCompactTime(merged.lastPing.time)
-        };
-      }
-      merged.isDefault = Boolean(merged.isDefault);
+
       if (merged.isDefault) {
-        const normCfg = normalizeDefaultConfig(merged.defaultConfig, merged);
+        const normCfg = normalizeDefaultConfig(raw.defaultConfig, merged);
         if (normCfg) {
           merged.defaultConfig = normCfg;
         } else {
           merged.isDefault = false;
-          merged.defaultConfig = null;
         }
-      } else {
-        merged.defaultConfig = null;
       }
       return merged;
     }
@@ -1618,7 +1485,7 @@
       } catch (err) {
         console.error("Firestore save error:", err);
         updateSyncPill("error");
-        showToast("Σφάλμα αποθήκευσης στο Cloud. Έλεγξε τη σύνδεση.", "danger");
+        showToast("Σφάλμα αποθήκευσης στο Cloud.", "danger");
         return false;
       }
 
@@ -1674,8 +1541,19 @@
     }
 
     // =========================================================
-    // 7. ΑΝΙΧΝΕΥΣΗ ΣΥΓΚΡΟΥΣΕΩΝ ΩΡΑΡΙΟΥ
+    // 7. ΕΞΥΠΝΗ ΑΝΙΧΝΕΥΣΗ ΣΥΓΚΡΟΥΣΕΩΝ (ΕΞΑΙΡΕΙ ΚΟΙΝΑ ΔΡΟΜΟΛΟΓΙΑ)
     // =========================================================
+    function isSameDestination(actA, legKeyA, actB, legKeyB) {
+      if (legKeyA !== legKeyB) return false;
+      if (actA.pinId && actB.pinId && actA.pinId === actB.pinId) return true;
+      const customA = normalizeText(actA.customPin?.query || actA.customPin?.name || "");
+      const customB = normalizeText(actB.customPin?.query || actB.customPin?.name || "");
+      if (customA && customB && customA === customB) return true;
+      const titleA = normalizeText(actA.title);
+      const titleB = normalizeText(actB.title);
+      return Boolean(titleA && titleB && titleA === titleB);
+    }
+
     function detectConflicts() {
       const conflictSet = new Set();
       const entries = [];
@@ -1686,7 +1564,9 @@
           const leg = act[legKey];
           if (!leg.completed && (leg.status === "confirmed" || leg.status === "swap") && leg.assignee) {
             entries.push({
+              act,
               actId: act.id,
+              legKey,
               key: `${act.id}:${legKey}`,
               day: act.day,
               assignee: leg.assignee,
@@ -1700,7 +1580,13 @@
         for (let j = i + 1; j < entries.length; j++) {
           const a = entries[i];
           const b = entries[j];
-          if (a.actId !== b.actId && a.day === b.day && a.assignee === b.assignee && Math.abs(a.minutes - b.minutes) <= 20) {
+          if (
+            a.actId !== b.actId &&
+            a.day === b.day &&
+            a.assignee === b.assignee &&
+            Math.abs(a.minutes - b.minutes) <= 20 &&
+            !isSameDestination(a.act, a.legKey, b.act, b.legKey)
+          ) {
             conflictSet.add(a.key);
             conflictSet.add(b.key);
           }
@@ -1710,7 +1596,7 @@
     }
 
     // =========================================================
-    // 8. RENDERING (ΟΛΑ ΤΑ UI COMPONENTS)
+    // 8. RENDERING (ΚΑΘΑΡΟ & ΛΙΤΟ UI)
     // =========================================================
     function renderRoleSwitch() {
       const dadBtn = document.getElementById("role-dad");
@@ -1790,9 +1676,9 @@
 
       let countdownText = "";
       if (best.totalMinDiff <= 0) {
-        countdownText = "Τώρα!";
+        countdownText = "Τώρα";
       } else if (best.totalMinDiff < 60) {
-        countdownText = `σε ${best.totalMinDiff} λ.`;
+        countdownText = `σε ${best.totalMinDiff}λ`;
       } else if (best.totalMinDiff < 1440) {
         const h = Math.floor(best.totalMinDiff / 60);
         const m = best.totalMinDiff % 60;
@@ -1868,8 +1754,8 @@
       `;
     }
 
-    function renderFunDashboard() {
-      const card = document.getElementById("fun-dashboard-card");
+    function renderOverviewCard() {
+      const card = document.getElementById("overview-card");
       if (!card) return;
 
       const todayId = new Date().getDay();
@@ -1900,61 +1786,37 @@
       const totalParent = dadCount + momCount;
       const dadPct = totalParent > 0 ? Math.round((dadCount / totalParent) * 100) : 50;
       const momPct = totalParent > 0 ? 100 - dadPct : 50;
-
-      let mvpBadge = "🏁 Έτοιμοι στην αφετηρία!";
-      if (totalParent > 0) {
-        const diff = Math.abs(dadCount - momCount);
-        const leaderRole = dadCount > momCount ? "dad" : "mom";
-        const loserRole = leaderRole === "dad" ? "mom" : "dad";
-        if (diff === 0) {
-          mvpBadge = "⚖️ Απόλυτη Ισοπαλία! Ομάδα φωτιά";
-        } else if (diff === 1) {
-          mvpBadge = `🔥 Ντέρμπι! Προηγείται ${roleWithArticle(leaderRole)} (+1)`;
-        } else if (diff === 2) {
-          mvpBadge = `🚗 Σουμάχερ της Εβδομάδας: ${roleWithArticle(leaderRole, true)}!`;
-        } else {
-          mvpBadge = `🏆 MVP ${roleWithArticle(leaderRole, true)}! ☕ Κερνάει καφέ ${roleWithArticle(loserRole)}`;
-        }
-      }
-
       const weekDonePct = totalLegs > 0 ? Math.round((completedLegs / totalLegs) * 100) : 0;
       const allCovered = totalLegs > 0 && pendingLegs === 0;
-      const todayAllDone = todayTotal > 0 && todayCompleted === todayTotal;
 
       card.innerHTML = `
-        <!-- Ζυγαριά Οδηγών -->
         <div class="space-y-1.5">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <span class="text-xs font-extrabold text-[#221a16]">⚖️ Ζυγαριά Οδηγών</span>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#fae8c3] text-[#6b3900] border border-[#d9a84e]">${escapeHtml(mvpBadge)}</span>
+          <div class="flex items-center justify-between text-xs font-extrabold text-[#221a16]">
+            <span>Κατανομή Μετακινήσεων</span>
+            <span class="text-[11px] font-bold text-[#6e5a4d]">👨 ${totalParent > 0 ? `${dadPct}%` : "0%"} • 👩 ${totalParent > 0 ? `${momPct}%` : "0%"}</span>
           </div>
-          <div class="h-3 w-full rounded-full overflow-hidden flex bg-[#e5d8c5] border border-[#d4c3ac]">
+          <div class="h-2.5 w-full rounded-full overflow-hidden flex bg-[#e5d8c5] border border-[#d4c3ac]">
             <div class="h-full bg-[#1e4e68] transition-all duration-500" style="width:${dadPct}%"></div>
             <div class="h-full bg-[#9f2f4b] transition-all duration-500" style="width:${momPct}%"></div>
           </div>
-          <div class="flex items-center justify-between text-[11px] font-extrabold">
-            <span class="text-[#1e4e68]">👨 Μπαμπάς ${totalParent > 0 ? `${dadPct}% (${dadCount})` : "0%"}</span>
-            <span class="text-[#9f2f4b]">${totalParent > 0 ? `(${momCount}) ${momPct}%` : "0%"} Μαμά 👩</span>
-          </div>
         </div>
 
-        <!-- Μπάρα Προόδου Εβδομάδας & Σήμερα -->
-        <div class="pt-2.5 border-t border-[#e5d8c5] space-y-1.5">
+        <div class="pt-2 border-t border-[#e5d8c5] space-y-1.5">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <span class="text-xs font-extrabold text-[#221a16]">
-              📈 Πρόοδος Εβδομάδας: <span class="text-[#1f5c3a]">${completedLegs}/${totalLegs}</span> (${weekDonePct}%)
+              Ολοκληρωμένα: <span class="text-[#1f5c3a]">${completedLegs}/${totalLegs}</span> (${weekDonePct}%)
             </span>
             <div class="flex items-center gap-1.5">
-              ${allCovered ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#e1f2e6] text-[#14532d] border border-[#7fbe95]">✨ 100% Καλυμμένο</span>` : ""}
+              ${allCovered ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#e1f2e6] text-[#14532d] border border-[#7fbe95]">Πλήρες Πρόγραμμα</span>` : ""}
               ${todayTotal > 0 ? `
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${todayAllDone ? "bg-[#1f5c3a] text-[#fffaf2]" : "bg-[#ede3d4] text-[#4a3a30] border border-[#d4c3ac]"}">
-                  ${todayAllDone ? "🎉 Τέλος για σήμερα!" : `Σήμερα: ${todayCompleted}/${todayTotal}`}
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ede3d4] text-[#4a3a30] border border-[#d4c3ac]">
+                  Σήμερα: ${todayCompleted}/${todayTotal}
                 </span>
               ` : ""}
             </div>
           </div>
-          <div class="h-2.5 w-full rounded-full overflow-hidden bg-[#e5d8c5] border border-[#d4c3ac]">
-            <div class="h-full bg-gradient-to-r from-[#286646] to-[#1f5c3a] rounded-full transition-all duration-500" style="width:${weekDonePct}%"></div>
+          <div class="h-2 w-full rounded-full overflow-hidden bg-[#e5d8c5] border border-[#d4c3ac]">
+            <div class="h-full bg-[#1f5c3a] rounded-full transition-all duration-500" style="width:${weekDonePct}%"></div>
           </div>
         </div>
       `;
@@ -1967,7 +1829,6 @@
       const todayId = new Date().getDay();
       const oneOffCount = countOneOffActivities();
 
-      // 1. Παιδιά
       const childBtns = [
         `<button type="button" data-filter-child="all" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${filters.childId === "all" ? "bg-[#241b16] text-[#fffaf2] shadow-sm" : "bg-[#ede3d4] text-[#4a3a30] hover:bg-[#e1d3bf]"}">Όλα τα παιδιά</button>`,
         ...state.children.map((c) => {
@@ -1981,20 +1842,21 @@
       ];
       childWrap.innerHTML = childBtns.join("");
 
-      // 2. Κατάσταση
       const statusOptions = [
         { id: "all", label: "Όλα" },
         { id: "pending", label: "⏳ Εκκρεμούν" },
         { id: "mine", label: `${roleEmoji(currentRole)} Δικά μου` },
-        { id: "swap", label: "🔄 Αλλαγή" },
-        { id: "oneoff", label: oneOffCount > 0 ? `✨ Έκτακτα (${oneOffCount})` : "✨ Έκτακτα" }
+        { id: "swap", label: "🔄 Αλλαγή" }
       ];
+      if (oneOffCount > 0 || filters.status === "oneoff") {
+        statusOptions.push({ id: "oneoff", label: `✨ Έκτακτα (${oneOffCount})` });
+      }
+
       statusWrap.innerHTML = statusOptions.map((s) => {
         const active = filters.status === s.id;
         return `<button type="button" data-filter-status="${s.id}" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${active ? (s.id === "oneoff" ? "bg-[#6b21a8] text-[#fffaf2] shadow-sm" : "bg-[#c25918] text-[#fffaf2] shadow-sm") : "bg-[#ede3d4] text-[#4a3a30] hover:bg-[#e1d3bf]"}">${s.label}</button>`;
       }).join("");
 
-      // 3. Ημέρες
       const dayBtns = [
         `<button type="button" data-filter-day="all" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${filters.day === "all" ? "bg-[#241b16] text-[#fffaf2]" : "bg-[#ede3d4] text-[#4a3a30] hover:bg-[#e1d3bf]"}">Εβδομάδα</button>`,
         ...DAYS.map((d) => {
@@ -2006,35 +1868,28 @@
       dayWrap.innerHTML = dayBtns.join("");
     }
 
-    function renderLockButton(act, legKey) {
+    function renderLockIconBtn(act, legKey) {
       if (act.oneOff) return "";
       const leg = act[legKey];
-      const matchesDefault = isLegMatchingDefault(leg);
-      const hasOtherDefault = leg.isDefault && leg.defaultConfig && !matchesDefault;
+      const lockedHere = isLegMatchingDefault(leg);
+      const hasOtherDefault = leg.isDefault && leg.defaultConfig && !lockedHere;
 
-      if (matchesDefault) {
+      if (lockedHere) {
         return `
           <button type="button" data-leg-action="toggle-default" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
             title="Μόνιμη ανάθεση κάθε εβδομάδα — πάτα για ξεκλείδωμα"
-            class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#241b16] text-[#fde68a] border border-[#4a3930] hover:bg-[#3a2c24] active:scale-95 transition whitespace-nowrap flex-shrink-0">
-            🔒 Μόνιμο
+            class="px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-[#241b16]/10 hover:bg-[#241b16]/20 text-[#221a16] transition flex-shrink-0">
+            🔒
           </button>
         `;
       }
-      if (hasOtherDefault) {
-        const defOwner = formatDefaultOwner(leg.defaultConfig);
-        return `
-          <button type="button" data-leg-action="toggle-default" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-            title="Μόνιμα: ${escapeHtml(defOwner)} — πάτα για να γίνει μόνιμο στον τωρινό οδηγό"
-            class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#fbf6ee]/90 text-[#5c4a3e] border border-[#cbb89e] hover:bg-[#fffaf2] active:scale-95 transition whitespace-nowrap flex-shrink-0">
-            🔓 (Μόν.: ${escapeHtml(defOwner)})
-          </button>
-        `;
-      }
+      const titleText = hasOtherDefault
+        ? `Μόνιμα: ${formatDefaultOwner(leg.defaultConfig)} — πάτα για αλλαγή μόνιμης ανάθεσης`
+        : "Κλείδωμα ως μόνιμη ανάθεση κάθε εβδομάδα";
       return `
         <button type="button" data-leg-action="toggle-default" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-          title="Κλείδωμα ως μόνιμη ανάθεση για κάθε εβδομάδα"
-          class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#fbf6ee]/80 hover:bg-[#fffaf2] text-[#5c4a3e] border border-black/10 active:scale-95 transition whitespace-nowrap flex-shrink-0">
+          title="${escapeHtml(titleText)}"
+          class="px-1.5 py-0.5 rounded-md text-[11px] opacity-55 hover:opacity-100 hover:bg-black/5 transition flex-shrink-0">
           🔓
         </button>
       `;
@@ -2046,198 +1901,158 @@
       const label = isDropoff ? "🚗 Πήγαινε" : "🏠 Έλα";
       const timeStr = isDropoff ? act.startTime : act.endTime;
       const hasConflict = conflicts.has(`${act.id}:${legKey}`);
-      const isLockedDefault = !act.oneOff && leg.isDefault && leg.defaultConfig;
 
       let boxClass = "bg-[#f4ece0] border-[#d9cab5]";
-      let statusBlockHtml = "";
+      let assigneeRowHtml = "";
       let actionsHtml = "";
 
       if (leg.completed) {
-        boxClass = "bg-[#e1f2e6] border-[#7fbe95]";
+        boxClass = "bg-[#e3f2e7] border-[#88c499]";
         const whoText = leg.status === "other"
           ? `👴 ${escapeHtml(leg.otherName)}`
           : leg.assignee ? `${roleEmoji(leg.assignee)} ${roleLabel(leg.assignee)}` : "";
         const doneWord = isDropoff ? "Έφτασε" : "Παραλήφθηκε";
         const cleanCompletedAt = formatCompactTime(leg.completedAt);
 
-        statusBlockHtml = `
-          <div class="rounded-xl bg-[#cfead7] border border-[#8dc7a0] px-2.5 py-1.5 space-y-0.5 min-w-0">
-            <div class="flex items-center justify-between gap-1.5 flex-wrap">
-              <span class="text-xs font-extrabold text-[#14532d] whitespace-nowrap">✅ ${doneWord}</span>
-              ${cleanCompletedAt ? `<span class="text-[11px] font-mono font-bold text-[#14532d] bg-[#e6f5ea] px-1.5 py-0.5 rounded-md border border-[#9fd3b0] whitespace-nowrap">${escapeHtml(cleanCompletedAt)}</span>` : ""}
-            </div>
-            <div class="flex items-center justify-between gap-1.5">
-              ${whoText ? `<span class="text-[11px] font-bold text-[#1f5c3a] truncate">${whoText}</span>` : `<span></span>`}
-              ${isLockedDefault ? `<span class="text-[10px] font-extrabold text-[#14532d] whitespace-nowrap">🔒 Μόνιμο</span>` : ""}
-            </div>
+        assigneeRowHtml = `
+          <div class="flex items-center justify-between gap-1.5 pt-0.5 min-w-0">
+            <span class="text-xs font-extrabold text-[#14532d] truncate">✅ ${doneWord}${cleanCompletedAt ? ` • ${escapeHtml(cleanCompletedAt)}` : ""}</span>
+            ${whoText ? `<span class="text-[11px] font-bold text-[#1f5c3a] flex-shrink-0">${whoText}</span>` : ""}
           </div>
         `;
         actionsHtml = `
           <button type="button" data-leg-action="uncomplete" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-            class="w-full py-1.5 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#7fbe95] text-[#14532d] text-[11px] font-extrabold text-center transition">
+            class="w-full py-1.5 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#88c499] text-[#14532d] text-xs font-bold text-center transition">
             ↩️ Αναίρεση
           </button>
         `;
       } else if (leg.status === "pending") {
-        boxClass = "bg-[#fef2d6] border-[#e0b25c]";
-        statusBlockHtml = `
-          <div class="rounded-xl bg-[#fae4b4]/75 border border-[#e0b25c] px-2.5 py-1 flex items-center justify-between gap-1.5 min-w-0">
-            <span class="text-xs font-extrabold text-[#854400]">⏳ Εκκρεμεί ανάθεση</span>
+        boxClass = "bg-[#fdf3dc] border-[#e2b969]";
+        assigneeRowHtml = `
+          <div class="pt-0.5">
+            <span class="text-xs font-bold text-[#854400]">⏳ Εκκρεμεί</span>
           </div>
         `;
         actionsHtml = `
           <button type="button" data-leg-action="claim" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-            class="flex-1 py-2 px-2.5 rounded-xl ${currentRole === "dad" ? "bg-[#1e4e68] hover:bg-[#163b4f]" : "bg-[#9f2f4b] hover:bg-[#82233b]"} text-[#fffaf2] text-xs font-extrabold shadow-sm active:scale-95 transition truncate">
-            🙋 Αναλαμβάνω
+            class="flex-1 min-w-0 py-2 px-2.5 rounded-xl ${currentRole === "dad" ? "bg-[#1e4e68] hover:bg-[#163b4f]" : "bg-[#9f2f4b] hover:bg-[#82233b]"} text-[#fffaf2] text-xs font-extrabold shadow-sm active:scale-95 transition truncate">
+            Αναλαμβάνω
           </button>
           <button type="button" data-leg-action="open-other" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
             class="py-2 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d4c3ac] text-[#3a2e28] text-xs font-bold transition flex-shrink-0">
-            👴 Άλλος
+            Άλλος
           </button>
         `;
       } else if (leg.status === "confirmed") {
         const isMine = leg.assignee === currentRole;
-        const hasActiveReminder =
-          Boolean(state.pushSettings?.enabled) &&
-          state.pushSettings?.reminder10m !== false &&
-          Boolean(state.pushSettings?.familyCode);
-
         const isDad = leg.assignee === "dad";
-        boxClass = isDad ? "bg-[#dfeef4] border-[#8cbccf]" : "bg-[#fae3e8] border-[#dc9bab]";
-        statusBlockHtml = `
-          <div class="rounded-xl ${isDad ? "bg-[#cde3ed] border-[#8cbccf]" : "bg-[#f5d0d9] border-[#dc9bab]"} border px-2.5 py-1 flex items-center justify-between gap-1.5 flex-wrap min-w-0">
+        boxClass = isDad ? "bg-[#e2f0f5] border-[#96c4d4]" : "bg-[#fbe6ea] border-[#dfa5b3]";
+
+        assigneeRowHtml = `
+          <div class="flex items-center justify-between gap-1.5 pt-0.5 min-w-0">
             <span class="text-xs font-extrabold ${isDad ? "text-[#143d52]" : "text-[#781832]"} truncate">${roleEmoji(leg.assignee)} ${roleLabel(leg.assignee)}</span>
-            <div class="flex items-center gap-1 flex-shrink-0">
-              ${hasActiveReminder ? `<span title="Αυτόματη υπενθύμιση ntfy 10 λεπτά πριν" class="text-[10px] font-extrabold text-[#581c87] bg-[#ede2f5] border border-[#c9a8e6] px-1.5 py-0.5 rounded-full whitespace-nowrap">⏰ -10λ</span>` : ""}
-              ${renderLockButton(act, legKey)}
-            </div>
+            ${renderLockIconBtn(act, legKey)}
           </div>
         `;
 
         if (isMine) {
           const doneBtnLabel = isDropoff ? "✅ Έφτασε" : "✅ Παραλήφθηκε";
           actionsHtml = `
-            <div class="w-full space-y-1.5">
-              <div class="flex items-center gap-1">
-                <button type="button" data-leg-action="complete" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-                  class="flex-1 min-w-0 py-2 px-2 rounded-xl bg-[#1f5c3a] hover:bg-[#164229] text-[#fffaf2] text-[11px] sm:text-xs font-extrabold shadow-sm active:scale-95 transition truncate">
-                  ${doneBtnLabel}
-                </button>
-                <button type="button" data-leg-action="swap" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-                  class="py-2 px-2 rounded-xl bg-[#fae5bd] hover:bg-[#f4d498] border border-[#d9a84e] text-[#6b3900] text-[11px] font-bold transition flex-shrink-0" title="Ζήτα αλλαγή">
-                  🔄
-                </button>
-                <button type="button" data-leg-action="release" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-                  class="py-2 px-2 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d4c3ac] text-[#5c4a3e] text-[11px] font-bold transition flex-shrink-0" title="Αποδέσμευση">
-                  ✕
-                </button>
-              </div>
-              <div class="grid grid-cols-3 gap-1">
-                <button type="button" data-quick-ping="started" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-                  class="py-1.5 px-1 rounded-lg bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#cbb89e] text-[#143d52] text-[10px] font-extrabold active:scale-95 transition truncate">
-                  🚗 Ξεκίνησα
-                </button>
-                <button type="button" data-quick-ping="traffic" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-                  class="py-1.5 px-1 rounded-lg bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#cbb89e] text-[#9a3412] text-[10px] font-extrabold active:scale-95 transition truncate">
-                  🚦 Κίνηση
-                </button>
-                <button type="button" data-quick-ping="ready" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-                  class="py-1.5 px-1 rounded-lg bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#cbb89e] text-[#14532d] text-[10px] font-extrabold active:scale-95 transition truncate">
-                  🎒 Έτοιμα
-                </button>
-              </div>
-            </div>
+            <button type="button" data-leg-action="complete" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
+              class="flex-1 min-w-0 py-2 px-2.5 rounded-xl bg-[#1f5c3a] hover:bg-[#164229] text-[#fffaf2] text-xs font-extrabold shadow-sm active:scale-95 transition truncate">
+              ${doneBtnLabel}
+            </button>
+            <button type="button" data-leg-action="swap" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
+              class="py-2 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#cbb89e] text-[#5c4a3e] text-xs font-bold transition flex-shrink-0" title="Αίτημα αλλαγής">
+              🔄
+            </button>
+            <button type="button" data-leg-action="release" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
+              class="py-2 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#cbb89e] text-[#5c4a3e] text-xs font-bold transition flex-shrink-0" title="Αποδέσμευση">
+              ✕
+            </button>
           `;
         } else {
           actionsHtml = `
             <button type="button" data-leg-action="claim" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-              class="flex-1 min-w-0 py-1.5 px-2 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#cbb89e] text-[#221a16] text-[11px] font-bold transition truncate">
-              🙋 Το παίρνω εγώ
+              class="flex-1 min-w-0 py-2 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#cbb89e] text-[#221a16] text-xs font-bold transition truncate">
+              Αναλαμβάνω εγώ
             </button>
             <button type="button" data-leg-action="open-other" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-              class="py-1.5 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#cbb89e] text-[#221a16] text-[11px] font-bold transition flex-shrink-0">
-              👴 Άλλος
+              class="py-2 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#cbb89e] text-[#3a2e28] text-xs font-bold transition flex-shrink-0">
+              Άλλος
             </button>
           `;
         }
       } else if (leg.status === "swap") {
         const isMine = leg.assignee === currentRole;
-        boxClass = "bg-[#fde2dc] border-[#d96152]";
-        statusBlockHtml = `
-          <div class="rounded-xl bg-[#fbd0c7] border border-[#d96152] px-2.5 py-1 min-w-0 space-y-0.5">
-            <span class="text-xs font-extrabold text-[#8f1d14] block leading-snug">🔄 ${roleWithArticle(leg.assignee, true)} ζητά αλλαγή!</span>
-            ${isLockedDefault ? `<span class="text-[10px] font-bold text-[#8f1d14]/80 block">🔒 Μόνιμη ανάθεση: ${escapeHtml(formatDefaultOwner(leg.defaultConfig))}</span>` : ""}
+        boxClass = "bg-[#fde3de] border-[#dc6b5c]";
+        assigneeRowHtml = `
+          <div class="pt-0.5 min-w-0">
+            <span class="text-xs font-extrabold text-[#8f1d14] block truncate">🔄 Αλλαγή (${roleLabel(leg.assignee)})</span>
           </div>
         `;
 
         if (isMine) {
           actionsHtml = `
             <button type="button" data-leg-action="cancel-swap" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-              class="flex-1 min-w-0 py-2 px-2 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d96152] text-[#8f1d14] text-[11px] font-bold transition truncate">
-              ✅ Προλαβαίνω
+              class="flex-1 min-w-0 py-2 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#dc6b5c] text-[#8f1d14] text-xs font-bold transition truncate">
+              Προλαβαίνω
             </button>
             <button type="button" data-leg-action="open-other" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-              class="py-2 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d4c3ac] text-[#3a2e28] text-[11px] font-bold transition flex-shrink-0">
-              👴 Άλλος
+              class="py-2 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d4c3ac] text-[#3a2e28] text-xs font-bold transition flex-shrink-0">
+              Άλλος
             </button>
           `;
         } else {
           actionsHtml = `
             <button type="button" data-leg-action="claim" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-              class="flex-1 min-w-0 py-2 px-2.5 rounded-xl bg-[#b91c1c] hover:bg-[#991b1b] text-[#fffaf2] text-[11px] font-extrabold shadow-sm active:scale-95 transition truncate">
-              🙋 Αναλαμβάνω!
+              class="flex-1 min-w-0 py-2 px-2.5 rounded-xl bg-[#b91c1c] hover:bg-[#991b1b] text-[#fffaf2] text-xs font-extrabold shadow-sm active:scale-95 transition truncate">
+              Αναλαμβάνω
             </button>
             <button type="button" data-leg-action="open-other" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-              class="py-2 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d4c3ac] text-[#3a2e28] text-[11px] font-bold transition flex-shrink-0">
-              👴 Άλλος
+              class="py-2 px-2.5 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d4c3ac] text-[#3a2e28] text-xs font-bold transition flex-shrink-0">
+              Άλλος
             </button>
           `;
         }
       } else if (leg.status === "other") {
         boxClass = "bg-[#e5f0e3] border-[#8cb582]";
-        statusBlockHtml = `
-          <div class="rounded-xl bg-[#d3e6cf] border border-[#8cb582] px-2.5 py-1 flex items-center justify-between gap-1.5 flex-wrap min-w-0">
+        const doneBtnLabel = isDropoff ? "✅ Έφτασε" : "✅ Παραλήφθηκε";
+
+        assigneeRowHtml = `
+          <div class="flex items-center justify-between gap-1.5 pt-0.5 min-w-0">
             <span class="text-xs font-extrabold text-[#1f4518] truncate">👴 ${escapeHtml(leg.otherName)}</span>
-            ${renderLockButton(act, legKey)}
+            ${renderLockIconBtn(act, legKey)}
           </div>
         `;
-        const doneBtnLabel = isDropoff ? "✅ Έφτασε" : "✅ Παραλήφθηκε";
         actionsHtml = `
           <button type="button" data-leg-action="complete" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-            class="flex-1 min-w-0 py-1.5 px-2 rounded-xl bg-[#1f5c3a] hover:bg-[#164229] text-[#fffaf2] text-[11px] font-extrabold transition truncate">
+            class="flex-1 min-w-0 py-2 px-2.5 rounded-xl bg-[#1f5c3a] hover:bg-[#164229] text-[#fffaf2] text-xs font-extrabold transition truncate">
             ${doneBtnLabel}
           </button>
           <button type="button" data-leg-action="claim" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-            class="py-1.5 px-2 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#8cb582] text-[#1f4518] text-[11px] font-bold transition flex-shrink-0">
-            🙋 Εγώ
+            class="py-2 px-2 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#8cb582] text-[#1f4518] text-xs font-bold transition flex-shrink-0" title="Το αναλαμβάνω εγώ">
+            Εγώ
           </button>
           <button type="button" data-leg-action="release" data-act-id="${escapeHtml(act.id)}" data-leg-key="${legKey}"
-            class="py-1.5 px-2 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#d4c3ac] text-[#5c4a3e] text-[11px] font-bold transition flex-shrink-0" title="Αποδέσμευση">
+            class="py-2 px-2 rounded-xl bg-[#fbf6ee] hover:bg-[#f2e9dc] border border-[#cbb89e] text-[#5c4a3e] text-xs font-bold transition flex-shrink-0" title="Αποδέσμευση">
             ✕
           </button>
         `;
       }
 
-      const showLastPing = !leg.completed && leg.status === "confirmed" && leg.lastPing && leg.lastPing.label;
-
       return `
-        <div class="rounded-2xl border p-2.5 space-y-2 flex flex-col justify-between min-w-0 overflow-hidden ${boxClass}">
+        <div class="rounded-2xl border p-3 flex flex-col justify-between gap-2.5 min-w-0 ${boxClass}">
           <div class="space-y-1.5 min-w-0">
-            <div class="flex items-center justify-between gap-1.5 min-w-0">
-              <span class="text-xs font-extrabold text-[#2c211b] whitespace-nowrap">${label}</span>
-              <span class="text-xs font-mono font-extrabold text-[#4f3e34] bg-[#fffaf2]/70 px-2 py-0.5 rounded-lg border border-black/10 whitespace-nowrap">${escapeHtml(timeStr)}</span>
+            <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-black/10">
+              <span class="text-xs font-extrabold text-[#221a16] whitespace-nowrap">${label}</span>
+              <span class="text-xs font-mono font-extrabold text-[#221a16] whitespace-nowrap">${escapeHtml(timeStr)}</span>
             </div>
-            ${statusBlockHtml}
-            ${showLastPing ? `
-              <div class="text-[11px] font-bold text-[#3b0764] bg-[#ede2f5] border border-[#c9a8e6] rounded-xl px-2.5 py-1 flex items-center justify-between gap-2 min-w-0">
-                <span class="truncate">⚡ ${escapeHtml(leg.lastPing.label)}</span>
-                <span class="font-mono text-[10px] text-[#581c87] flex-shrink-0">${escapeHtml(formatCompactTime(leg.lastPing.time || ""))}</span>
-              </div>
-            ` : ""}
+            ${assigneeRowHtml}
             ${hasConflict ? `
-              <div class="text-[11px] font-extrabold text-[#8f1d14] bg-[#fbd5ce] border border-[#d96152] rounded-xl px-2.5 py-1 leading-snug">
-                ⚠️ Σύγκρουση ωραρίου! ${roleWithArticle(leg.assignee, true)} έχει κι άλλη μετακίνηση την ίδια ώρα.
-              </div>
+              <p class="text-[11px] font-bold text-[#991b1b] bg-[#fbd5ce]/80 border border-[#e09393] rounded-lg px-2 py-1 leading-tight">
+                ⚠️ Διπλό δρομολόγιο την ίδια ώρα
+              </p>
             ` : ""}
           </div>
           <div class="flex items-center gap-1.5 min-w-0">${actionsHtml}</div>
@@ -2277,8 +2092,8 @@
       if (filtered.length === 0) {
         container.innerHTML = `
           <div class="bg-[#fbf6ee] rounded-3xl border border-[#d9cab5] p-8 text-center space-y-2 shadow-sm">
-            <p class="text-3xl">🗓️</p>
-            <p class="text-sm font-extrabold text-[#221a16]">Δεν βρέθηκαν δραστηριότητες</p>
+            <p class="text-2xl">🗓️</p>
+            <p class="text-sm font-extrabold text-[#221a16]">Δεν υπάρχουν δραστηριότητες</p>
             <p class="text-xs text-[#6e5a4d]">Δοκίμασε άλλο φίλτρο ή πάτα «+ Νέα Δραστηριότητα».</p>
           </div>
         `;
@@ -2304,33 +2119,32 @@
           const dur = formatDuration(act.startTime, act.endTime);
 
           return `
-            <article class="bg-[#fbf6ee] rounded-3xl border ${act.oneOff ? "border-[#c9a8e6]" : "border-[#d6c5ae]"} shadow-sm overflow-hidden flex flex-col min-w-0 ${act.cancelled ? "opacity-75" : ""}">
-              <div class="h-2.5 w-full flex-shrink-0" style="background:${cm.hex}"></div>
+            <article class="bg-[#fbf6ee] rounded-3xl border border-[#d6c5ae] shadow-sm overflow-hidden flex flex-col min-w-0 ${act.cancelled ? "opacity-70" : ""}">
+              <div class="h-2 w-full flex-shrink-0" style="background:${cm.hex}"></div>
               <div class="p-4 space-y-3 flex-1 flex flex-col justify-between min-w-0">
-                <div class="space-y-3 min-w-0">
-                  <!-- Πάνω σειρά κάρτας -->
+                <div class="space-y-2.5 min-w-0">
+                  <!-- Επικεφαλίδα Κάρτας -->
                   <div class="flex items-start justify-between gap-2 min-w-0">
                     <div class="min-w-0 space-y-1">
                       <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold shadow-sm" style="background:${cm.hex}; color:${cm.pillText}">
-                          <span class="w-1.5 h-1.5 rounded-full opacity-90" style="background:${cm.pillText}"></span>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold" style="background:${cm.hex}; color:${cm.pillText}">
                           ${escapeHtml(child.name)}
                         </span>
-                        ${act.oneOff ? `
-                          <span title="Έκτακτο γεγονός (μόνο για αυτή την εβδομάδα)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#ede2f5] text-[#581c87] border border-[#c9a8e6] whitespace-nowrap">
-                            ✨ Έκτακτο
-                          </span>
-                        ` : ""}
                         <span class="text-xs font-mono font-bold text-[#665246] whitespace-nowrap">
                           ${escapeHtml(act.startTime)} – ${escapeHtml(act.endTime)} (${dur})
                         </span>
+                        ${act.oneOff ? `
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ede2f5] text-[#581c87] border border-[#c9a8e6] whitespace-nowrap">
+                            ✨ Έκτακτο
+                          </span>
+                        ` : ""}
                       </div>
                       <h3 class="text-base font-extrabold text-[#221a16] truncate ${act.cancelled ? "line-through text-[#8c7868]" : ""}">
                         ${escapeHtml(act.icon)} ${escapeHtml(act.title)}
                       </h3>
                     </div>
 
-                    <!-- Κουμπιά επεξεργασίας / ακύρωσης / διαγραφής -->
+                    <!-- Εργαλεία Κάρτας -->
                     <div class="flex items-center gap-1 flex-shrink-0">
                       ${pin ? `
                         <a href="${escapeHtml(getMapsUrl(pin))}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(pin.name)}"
@@ -2360,10 +2174,10 @@
                     </div>
                   </div>
 
-                  <!-- Κυλιόμενο Banner Σημείωσης -->
+                  <!-- Σημείωση (μόνο αν υπάρχει) -->
                   ${!act.cancelled && act.note ? `
                     <div class="marquee-wrapper overflow-hidden rounded-xl bg-[#fce9c2] border border-[#d9a441] py-1.5 px-2.5 cursor-pointer" title="Πάτησε για παύση/συνέχιση">
-                      <div class="marquee-track text-xs font-extrabold text-[#5c3100]">
+                      <div class="marquee-track text-xs font-bold text-[#5c3100]">
                         <span class="pr-10">📌 ${escapeHtml(act.note)}</span>
                         <span class="pr-10">📌 ${escapeHtml(act.note)}</span>
                       </div>
@@ -2371,10 +2185,10 @@
                   ` : ""}
                 </div>
 
-                <!-- Ένδειξη Ακύρωσης ή Πήγαινε & Έλα -->
+                <!-- Περιεχόμενο Μετακινήσεων -->
                 ${act.cancelled ? `
                   <div class="rounded-2xl bg-[#ece2d3] border border-[#d4c3ac] px-3 py-2.5 flex items-center justify-between gap-2">
-                    <span class="text-xs font-extrabold text-[#4a3a30]">🌧️ Ακυρώθηκε: ${escapeHtml(act.cancelReason || "Για αυτή την εβδομάδα")}</span>
+                    <span class="text-xs font-bold text-[#4a3a30]">🌧️ Ακυρώθηκε: ${escapeHtml(act.cancelReason || "Για αυτή την εβδομάδα")}</span>
                     <button type="button" data-restore-act="${escapeHtml(act.id)}" class="text-xs font-extrabold text-[#1e4e68] hover:underline flex-shrink-0">Επαναφορά</button>
                   </div>
                 ` : `
@@ -2392,7 +2206,7 @@
           <div class="space-y-2.5">
             <div class="flex items-center gap-2 px-1">
               <h2 class="text-sm font-black uppercase tracking-wide ${isToday ? "text-[#9a3412]" : "text-[#3d3028]"}">${dayObj.name}</h2>
-              ${isToday ? `<span class="px-2 py-0.5 rounded-full bg-[#c25918] text-[#fffaf2] text-[10px] font-extrabold shadow-sm">ΣΗΜΕΡΑ</span>` : ""}
+              ${isToday ? `<span class="px-2 py-0.5 rounded-full bg-[#c25918] text-[#fffaf2] text-[10px] font-extrabold">ΣΗΜΕΡΑ</span>` : ""}
               <span class="text-xs font-bold text-[#8c7868]">(${dayActs.length})</span>
             </div>
             <div class="day-cards-grid">${cardsHtml}</div>
@@ -2409,13 +2223,13 @@
       updatePushPill();
       renderNextTripWidget();
       renderSummaryStrip();
-      renderFunDashboard();
+      renderOverviewCard();
       renderFilters();
       renderSchedule();
     }
 
     // =========================================================
-    // 9. MODALS (ΑΝΟΙΓΜΑ / ΚΛΕΙΣΙΜΟ)
+    // 9. MODALS
     // =========================================================
     function openModal(id) {
       const el = document.getElementById(id);
@@ -2446,7 +2260,7 @@
     });
 
     // =========================================================
-    // 10. ΦΟΡΜΑ ΔΡΑΣΤΗΡΙΟΤΗΤΑΣ (ΠΡΟΣΘΗΚΗ / ΕΠΕΞΕΡΓΑΣΙΑ)
+    // 10. ΦΟΡΜΑ ΔΡΑΣΤΗΡΙΟΤΗΤΑΣ
     // =========================================================
     function updateDurationPreview() {
       const start = document.getElementById("act-start").value;
@@ -2455,7 +2269,7 @@
       const diff = timeToMinutes(end) - timeToMinutes(start);
       if (diff <= 0) {
         badge.className = "text-xs font-extrabold text-[#991b1b] bg-[#fae3e3] border border-[#e0a2a2] px-2 py-0.5 rounded-full";
-        badge.textContent = "⚠️ Λάθος ώρα λήξης";
+        badge.textContent = "⚠️ Λάθος ώρα";
       } else {
         badge.className = "text-xs font-extrabold text-[#143d52] bg-[#d6ebf2] border border-[#96c4d4] px-2 py-0.5 rounded-full";
         badge.textContent = `⏱️ ${formatDuration(start, end)}`;
@@ -2485,7 +2299,7 @@
       pinSel.innerHTML = [
         `<option value="">— Χωρίς τοποθεσία —</option>`,
         ...state.pins.map(p => `<option value="${escapeHtml(p.id)}">📍 ${escapeHtml(p.name)}</option>`),
-        `<option value="__custom__">➕ Νέα τοποθεσία / Google Maps...</option>`
+        `<option value="__custom__">➕ Νέα τοποθεσία...</option>`
       ].join("");
     }
 
@@ -2511,7 +2325,7 @@
         quickDayBtns.classList.add("hidden");
         daysLabel.textContent = "📅 Ημέρα";
 
-        titleEl.textContent = "✏️ Επεξεργασία Δραστηριότητας";
+        titleEl.textContent = "Επεξεργασία Δραστηριότητας";
         document.getElementById("act-id").value = act.id;
         document.getElementById("act-child").value = act.childId;
         document.getElementById("act-title").value = act.title;
@@ -2539,9 +2353,9 @@
         selectedFormDays = new Set([filters.day !== "all" ? Number(filters.day) : 1]);
         quickPresets.classList.remove("hidden");
         quickDayBtns.classList.remove("hidden");
-        daysLabel.textContent = "📅 Ημέρες (διάλεξε μία ή περισσότερες)";
+        daysLabel.textContent = "📅 Ημέρες (μία ή περισσότερες)";
 
-        titleEl.textContent = "➕ Νέα Δραστηριότητα";
+        titleEl.textContent = "Νέα Δραστηριότητα";
         document.getElementById("act-id").value = "";
         document.getElementById("act-title").value = "";
         document.getElementById("act-icon").value = "🏫";
@@ -2580,11 +2394,9 @@
     });
 
     document.getElementById("btn-days-all").addEventListener("click", () => {
-      if (selectedFormDays.size === 7) {
-        selectedFormDays = new Set([1]);
-      } else {
-        selectedFormDays = new Set([1, 2, 3, 4, 5, 6, 0]);
-      }
+      selectedFormDays = selectedFormDays.size === 7
+        ? new Set([1])
+        : new Set([1, 2, 3, 4, 5, 6, 0]);
       renderFormDaysPicker();
     });
 
@@ -2604,29 +2416,15 @@
       updateDurationPreview();
     });
 
-    document.getElementById("btn-preset-party").addEventListener("click", () => {
-      document.getElementById("act-title").value = "Παιδικό Πάρτι";
+    document.getElementById("btn-preset-oneoff").addEventListener("click", () => {
       document.getElementById("act-icon").value = "🎂";
       document.getElementById("act-start").value = "17:30";
       document.getElementById("act-end").value = "20:00";
       document.getElementById("act-one-off").checked = true;
       selectedFormDays = new Set([filters.day !== "all" ? Number(filters.day) : 6]);
-      document.getElementById("act-pin-select").value = "__custom__";
-      document.getElementById("custom-pin-box").classList.remove("hidden");
-      document.getElementById("custom-pin-save").checked = false;
       renderFormDaysPicker();
       updateDurationPreview();
-    });
-
-    document.getElementById("btn-preset-doctor").addEventListener("click", () => {
-      document.getElementById("act-title").value = "Παιδίατρος";
-      document.getElementById("act-icon").value = "🩺";
-      document.getElementById("act-start").value = "18:00";
-      document.getElementById("act-end").value = "19:00";
-      document.getElementById("act-one-off").checked = true;
-      selectedFormDays = new Set([filters.day !== "all" ? Number(filters.day) : new Date().getDay()]);
-      renderFormDaysPicker();
-      updateDurationPreview();
+      document.getElementById("act-title").focus();
     });
 
     document.getElementById("act-start").addEventListener("input", updateDurationPreview);
@@ -2636,7 +2434,7 @@
     });
     document.getElementById("btn-search-gmaps").addEventListener("click", () => {
       const q = document.getElementById("custom-pin-query").value.trim() || document.getElementById("act-title").value.trim();
-      window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q || "Αθήνα")}`, "_blank", "noopener");
+      window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q || "Ελλάδα")}`, "_blank", "noopener");
     });
 
     document.getElementById("activity-form").addEventListener("submit", async (e) => {
@@ -2655,11 +2453,11 @@
 
       if (!title) return;
       if (selectedFormDays.size === 0) {
-        showToast("Επίλεξε τουλάχιστον μία ημέρα!", "warning");
+        showToast("Επίλεξε τουλάχιστον μία ημέρα.", "warning");
         return;
       }
       if (timeToMinutes(endTime) <= timeToMinutes(startTime)) {
-        showToast("Η ώρα λήξης πρέπει να είναι μετά την ώρα έναρξης!", "danger");
+        showToast("Η ώρα λήξης πρέπει να είναι μετά την έναρξη.", "danger");
         return;
       }
 
@@ -2700,12 +2498,8 @@
             const prev = state.activities[idx];
             const dropoff = { ...prev.dropoff };
             const pickup = { ...prev.pickup };
-            if (prev.day !== day || prev.startTime !== startTime) {
-              dropoff.reminderSentKey = null;
-            }
-            if (prev.day !== day || prev.endTime !== endTime) {
-              pickup.reminderSentKey = null;
-            }
+            if (prev.day !== day || prev.startTime !== startTime) dropoff.reminderSentKey = null;
+            if (prev.day !== day || prev.endTime !== endTime) pickup.reminderSentKey = null;
             if (oneOff) {
               dropoff.isDefault = false;
               dropoff.defaultConfig = null;
@@ -2719,7 +2513,7 @@
           }
           const ok = await saveToCloud(`${roleEmoji(currentRole)} Ενημερώθηκε: ${title} (${child.name}, ${dayName})`);
           if (ok) {
-            showToast("Η δραστηριότητα ενημερώθηκε!", "success");
+            showToast("Αποθηκεύτηκε.", "success");
             closeModal("activity-modal");
           }
         } else {
@@ -2745,21 +2539,14 @@
             });
           });
 
-          const prefixTag = oneOff ? "✨ Νέο έκτακτο γεγονός" : "Νέα δραστηριότητα";
+          const tag = oneOff ? "✨ Έκτακτο" : "Νέα δραστηριότητα";
           const notifMsg = orderedDays.length === 1
-            ? `${roleEmoji(currentRole)} ${prefixTag}: ${title} (${child.name}, ${orderedDays[0].name} ${startTime})`
-            : `${roleEmoji(currentRole)} ${prefixTag} (${orderedDays.length} ημέρες): ${title} (${child.name}, ${orderedDays.map(d => d.short).join(", ")} ${startTime})`;
+            ? `${roleEmoji(currentRole)} ${tag}: ${title} (${child.name}, ${orderedDays[0].name} ${startTime})`
+            : `${roleEmoji(currentRole)} ${tag} (${orderedDays.length} ημέρες): ${title} (${child.name})`;
 
           const ok = await saveToCloud(notifMsg);
           if (ok) {
-            showToast(
-              oneOff
-                ? "Προστέθηκε έκτακτο γεγονός για αυτή την εβδομάδα!"
-                : orderedDays.length === 1
-                  ? "Προστέθηκε νέα δραστηριότητα!"
-                  : `Προστέθηκε σε ${orderedDays.length} ημέρες!`,
-              "success"
-            );
+            showToast("Προστέθηκε στο πρόγραμμα.", "success");
             closeModal("activity-modal");
           }
         }
@@ -2770,7 +2557,7 @@
     });
 
     // =========================================================
-    // 11. ΕΝΕΡΓΕΙΕΣ ΚΑΡΤΩΝ, ΦΙΛΤΡΩΝ & MODALS
+    // 11. ΕΝΕΡΓΕΙΕΣ ΚΑΡΤΩΝ & ΦΙΛΤΡΩΝ
     // =========================================================
     document.getElementById("role-dad").addEventListener("click", () => {
       currentRole = "dad";
@@ -2785,13 +2572,10 @@
 
     document.getElementById("btn-add-activity").addEventListener("click", () => openActivityModal(null));
     document.getElementById("sync-status-pill").addEventListener("click", () => {
-      showToast(isCloudConnected ? "🟢 Live Sync ενεργό με Firebase Firestore" : "🟡 Σύνδεση με Firebase...", isCloudConnected ? "success" : "warning");
+      showToast(isCloudConnected ? "🟢 Live Sync ενεργό" : "🟡 Σύνδεση...", isCloudConnected ? "success" : "warning");
     });
-    document.getElementById("push-status-pill").addEventListener("click", () => {
-      openSettingsModal("push");
-    });
+    document.getElementById("push-status-pill").addEventListener("click", () => openSettingsModal("push"));
 
-    // Φίλτρα (event delegation)
     document.getElementById("child-filters").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-filter-child]");
       if (!btn) return;
@@ -2811,57 +2595,10 @@
       renderAll();
     });
 
-    // Ενέργειες στη λίστα δραστηριοτήτων
     document.getElementById("schedule-container").addEventListener("click", async (e) => {
-      // Παύση/Συνέχιση κυλιόμενης σημείωσης
       const marquee = e.target.closest(".marquee-wrapper");
       if (marquee) {
         marquee.classList.toggle("is-paused");
-        return;
-      }
-
-      const pingBtn = e.target.closest("[data-quick-ping]");
-      if (pingBtn) {
-        if (!ensureConnected()) return;
-        const pingType = pingBtn.dataset.quickPing;
-        const actId = pingBtn.dataset.actId;
-        const legKey = pingBtn.dataset.legKey;
-        const pingCfg = QUICK_PINGS[pingType];
-        const act = state.activities.find(a => a.id === actId);
-        if (!pingCfg || !act) return;
-
-        const leg = act[legKey];
-        if (!leg || leg.completed || leg.status !== "confirmed") return;
-
-        const cooldownKey = `${actId}:${legKey}:${pingType}`;
-        const lastTs = quickPingCooldowns.get(cooldownKey) || 0;
-        if (Date.now() - lastTs < 5000) {
-          showToast("Η ενημέρωση μόλις στάλθηκε!", "info");
-          return;
-        }
-        quickPingCooldowns.set(cooldownKey, Date.now());
-
-        const child = getChild(act.childId);
-        const legLabel = legKey === "dropoff" ? "Πήγαινε" : "Έλα";
-        const timeStr = legKey === "dropoff" ? act.startTime : act.endTime;
-        const recipient = otherRole(currentRole);
-
-        pingBtn.disabled = true;
-        try {
-          leg.lastPing = { label: pingCfg.shortLabel, time: nowTimeStr() };
-          const notifText = pingCfg.buildNotif(currentRole, act, child, legLabel);
-          const ok = await saveToCloud(notifText, {
-            targetRole: recipient,
-            title: pingCfg.buildPushTitle(act, child),
-            message: pingCfg.buildPushMsg(currentRole, act, child, legLabel, timeStr),
-            priority: 4
-          });
-          if (ok) {
-            showToast(`Στάλθηκε ${roleToDative(recipient)}: ${pingCfg.shortLabel}`, "success");
-          }
-        } finally {
-          pingBtn.disabled = false;
-        }
         return;
       }
 
@@ -2884,8 +2621,9 @@
           document.getElementById("other-modal-subtitle").textContent = `${act.title} (${child.name}) • ${legLabel} στις ${timeStr}`;
           document.getElementById("other-custom-name").value = leg.otherName || "";
           const lockCheckbox = document.getElementById("other-lock-default");
+          const lockWrap = document.getElementById("other-lock-wrap");
           lockCheckbox.checked = !act.oneOff && Boolean(leg.isDefault && leg.defaultConfig?.status === "other");
-          lockCheckbox.parentElement.classList.toggle("hidden", Boolean(act.oneOff));
+          lockWrap.classList.toggle("hidden", Boolean(act.oneOff));
           openModal("other-modal");
           return;
         }
@@ -2906,14 +2644,14 @@
             if (isLegMatchingDefault(leg)) {
               leg.isDefault = false;
               leg.defaultConfig = null;
-              const ok = await saveToCloud(`🔓 Ξεκλειδώθηκε η μόνιμη ανάθεση: ${legLabel} • ${act.title} (${child.name})`);
-              if (ok) showToast("Ξεκλειδώθηκε — στη Νέα Εβδομάδα θα επανέρχεται σε Εκκρεμεί.", "info");
+              const ok = await saveToCloud(`🔓 Ξεκλειδώθηκε: ${legLabel} • ${act.title} (${child.name})`);
+              if (ok) showToast("Ξεκλειδώθηκε η μόνιμη ανάθεση.", "info");
             } else {
               leg.isDefault = true;
               leg.defaultConfig = currentCfg;
               const ownerLabel = formatDefaultOwner(currentCfg);
               const ok = await saveToCloud(`🔒 Μόνιμη ανάθεση (${ownerLabel}): ${legLabel} • ${act.title} (${child.name})`);
-              if (ok) showToast(`Κλειδώθηκε μόνιμα (${ownerLabel}) για κάθε εβδομάδα!`, "success");
+              if (ok) showToast(`Κλειδώθηκε μόνιμα (${ownerLabel}).`, "success");
             }
           } else if (action === "claim") {
             const prevPending = countPendingLegs();
@@ -2925,9 +2663,7 @@
             leg.completed = false;
             leg.completedAt = null;
             leg.reminderSentKey = null;
-            leg.lastPing = null;
 
-            const hasAutoReminder = Boolean(state.pushSettings?.enabled) && state.pushSettings?.reminder10m !== false;
             const msg = `${roleEmoji(currentRole)} ${roleWithArticle(currentRole, true)} ανέλαβε: ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
             const ok = await saveToCloud(msg, {
               targetRole: recipient,
@@ -2938,11 +2674,9 @@
             if (ok) {
               if (prevPending > 0 && countPendingLegs() === 0) {
                 launchConfetti();
-                showToast("🎉 Όλο το πρόγραμμα της εβδομάδας καλύφθηκε 100%!", "success");
-              } else if (hasAutoReminder) {
-                showToast(`Ανέλαβες το ${legLabel} (${act.title}) + ⏰ Υπενθύμιση 10' πριν!`, "success");
+                showToast("🎉 Καλύφθηκαν όλες οι μετακινήσεις της εβδομάδας!", "success");
               } else {
-                showToast(`Ανέλαβες το ${legLabel} (${act.title})!`, "success");
+                showToast(`Ανέλαβες: ${legLabel} (${act.title})`, "success");
               }
             }
           } else if (action === "swap") {
@@ -2950,48 +2684,44 @@
             leg.assignee = currentRole;
             leg.updatedAt = nowTimeStr();
             leg.reminderSentKey = null;
-            leg.lastPing = null;
 
             const msg = `🔄 ${roleWithArticle(currentRole, true)} ζητά αλλαγή: ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
             const ok = await saveToCloud(msg, {
               targetRole: recipient,
-              title: `🔄 Αίτημα Αλλαγής! ${act.title}`,
-              message: `${roleWithArticle(currentRole, true)} δεν προλαβαίνει το ${legLabel} (${child.name}) στις ${timeStr}. Μπορείς εσύ;`,
+              title: `🔄 Αίτημα Αλλαγής: ${act.title}`,
+              message: `${roleWithArticle(currentRole, true)} δεν προλαβαίνει το ${legLabel} (${child.name}) στις ${timeStr}.`,
               priority: 5
             });
-            if (ok) showToast("Στάλθηκε αίτημα αλλαγής!", "warning");
+            if (ok) showToast("Στάλθηκε αίτημα αλλαγής.", "warning");
           } else if (action === "cancel-swap") {
             leg.status = "confirmed";
             leg.updatedAt = nowTimeStr();
             leg.reminderSentKey = null;
-            const msg = `${roleEmoji(currentRole)} ${roleWithArticle(currentRole, true)} τελικά προλαβαίνει: ${legLabel} • ${act.title} (${timeStr})`;
+            const msg = `${roleEmoji(currentRole)} ${roleWithArticle(currentRole, true)} θα κάνει κανονικά το ${legLabel} • ${act.title} (${timeStr})`;
             const ok = await saveToCloud(msg, {
               targetRole: recipient,
               title: "✅ Ακυρώθηκε το αίτημα αλλαγής",
               message: `${roleWithArticle(currentRole, true)} θα κάνει κανονικά το ${legLabel} (${act.title} στις ${timeStr}).`,
               priority: 4
             });
-            if (ok) {
-              showToast("Το αίτημα αλλαγής ακυρώθηκε.", "info");
-            }
+            if (ok) showToast("Το αίτημα αλλαγής ακυρώθηκε.", "info");
           } else if (action === "complete") {
             leg.completed = true;
             leg.completedAt = nowTimeStr();
-            leg.lastPing = null;
             const verb = legKey === "dropoff" ? "έφτασε" : "παραλήφθηκε";
-            const msg = `✅ ${child.name} ${verb}! (${act.title} • ${legLabel})`;
+            const msg = `✅ ${child.name} ${verb} (${act.title} • ${legLabel})`;
             const ok = await saveToCloud(msg, {
               targetRole: recipient,
-              title: `✅ ${child.name} ${verb}!`,
-              message: `${act.title} (${legLabel} στις ${timeStr}) ολοκληρώθηκε στις ${leg.completedAt}.`,
+              title: `✅ ${child.name} ${verb}`,
+              message: `${act.title} (${legLabel}) ολοκληρώθηκε στις ${leg.completedAt}.`,
               priority: 4
             });
             if (ok) {
               if (isDayFullyCompleted(act.day)) {
                 launchConfetti();
-                showToast("🎉 Μπράβο! Ολοκληρώθηκαν όλες οι μετακινήσεις της ημέρας!", "success");
+                showToast("🎉 Ολοκληρώθηκαν όλες οι μετακινήσεις της ημέρας!", "success");
               } else {
-                showToast(`${child.name} ${verb}!`, "success");
+                showToast(`${child.name} ${verb}.`, "success");
               }
             }
           } else if (action === "uncomplete") {
@@ -2999,11 +2729,9 @@
             leg.completedAt = null;
             await saveToCloud();
           } else if (action === "release") {
-            const wasLocked = leg.isDefault;
             act[legKey] = createEmptyLeg();
-            const msg = `⏳ Επαναφορά σε εκκρεμότητα: ${legLabel} • ${act.title} (${child.name})`;
-            const ok = await saveToCloud(msg);
-            if (ok) showToast(wasLocked ? "Αποδεσμεύτηκε και αφαιρέθηκε το μόνιμο κλείδωμα." : "Επανήλθε σε εκκρεμότητα.", "info");
+            const ok = await saveToCloud(`⏳ Εκκρεμεί ξανά: ${legLabel} • ${act.title} (${child.name})`);
+            if (ok) showToast("Επανήλθε σε εκκρεμότητα.", "info");
           }
         } finally {
           busyLegKeys.delete(busyKey);
@@ -3038,10 +2766,8 @@
         act.cancelReason = "";
         act.dropoff.reminderSentKey = null;
         act.pickup.reminderSentKey = null;
-        const ok = await saveToCloud(`↩️ Επαναφορά δραστηριότητας: ${act.title} (${getChild(act.childId).name})`);
-        if (ok) {
-          showToast("Η δραστηριότητα επανήλθε!", "success");
-        }
+        const ok = await saveToCloud(`↩️ Επαναφορά: ${act.title} (${getChild(act.childId).name})`);
+        if (ok) showToast("Η δραστηριότητα επανήλθε.", "success");
         return;
       }
 
@@ -3050,7 +2776,7 @@
         const act = state.activities.find(a => a.id === deleteBtn.dataset.deleteAct);
         if (!act) return;
         activeDeleteTarget = act.id;
-        document.getElementById("delete-modal-text").textContent = `Θέλεις σίγουρα να διαγράψεις μόνιμα τη δραστηριότητα «${act.title}» (${getChild(act.childId).name});`;
+        document.getElementById("delete-modal-text").textContent = `Να διαγραφεί μόνιμα η δραστηριότητα «${act.title}» (${getChild(act.childId).name});`;
         openModal("delete-modal");
       }
     });
@@ -3081,26 +2807,25 @@
         leg.completed = false;
         leg.completedAt = null;
         leg.reminderSentKey = null;
-        leg.lastPing = null;
         if (lockAsDefault) {
           leg.isDefault = true;
           leg.defaultConfig = { status: "other", assignee: null, otherName: cleanName };
         }
 
-        const msg = `👴 ${leg.otherName} θα κάνει το ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}${lockAsDefault ? " (🔒 Μόνιμο)" : ""}`;
+        const msg = `👴 ${leg.otherName}: ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
         const ok = await saveToCloud(msg, {
           targetRole: otherRole(currentRole),
           title: `👴 Ανάθεση σε ${leg.otherName}`,
-          message: `${act.title} (${child.name}) — ${legLabel} στις ${timeStr} (καταχωρήθηκε από ${roleAccusative(currentRole)}).`,
+          message: `${act.title} (${child.name}) — ${legLabel} στις ${timeStr}.`,
           priority: 4
         });
         if (ok) {
           closeModal("other-modal");
           if (prevPending > 0 && countPendingLegs() === 0) {
             launchConfetti();
-            showToast("🎉 Όλο το πρόγραμμα της εβδομάδας καλύφθηκε 100%!", "success");
+            showToast("🎉 Καλύφθηκαν όλες οι μετακινήσεις της εβδομάδας!", "success");
           } else {
-            showToast(lockAsDefault ? `Ανατέθηκε μόνιμα (🔒) σε: ${leg.otherName}` : `Ανατέθηκε σε: ${leg.otherName}`, "success");
+            showToast(`Ανατέθηκε σε: ${leg.otherName}`, "success");
           }
         }
       } finally {
@@ -3114,13 +2839,13 @@
     document.getElementById("btn-confirm-other").addEventListener("click", () => {
       const val = document.getElementById("other-custom-name").value.trim();
       if (!val) {
-        showToast("Γράψε ένα όνομα ή διάλεξε επιλογή.", "warning");
+        showToast("Γράψε όνομα ή διάλεξε επιλογή.", "warning");
         return;
       }
       confirmAssignOther(val);
     });
 
-    // Modal: Ακύρωση για αυτή την εβδομάδα
+    // Modal: Ακύρωση
     async function confirmCancelActivity(reason) {
       if (isModalActionBusy || !activeCancelTarget) return;
       if (!ensureConnected()) return;
@@ -3138,12 +2863,12 @@
         const ok = await saveToCloud(`🌧️ Ακυρώθηκε: ${act.title} (${child.name}) — ${act.cancelReason}`, {
           targetRole: otherRole(currentRole),
           title: `🌧️ Ακύρωση: ${act.title} (${child.name})`,
-          message: `Λόγος: ${act.cancelReason} (ενημέρωση από ${roleAccusative(currentRole)}).`,
+          message: `Λόγος: ${act.cancelReason} (από ${roleAccusative(currentRole)}).`,
           priority: 4
         });
         if (ok) {
           closeModal("cancel-modal");
-          showToast("Η δραστηριότητα ακυρώθηκε για αυτή την εβδομάδα.", "info");
+          showToast("Η δραστηριότητα ακυρώθηκε.", "info");
         }
       } finally {
         isModalActionBusy = false;
@@ -3169,7 +2894,7 @@
         const ok = await saveToCloud(act ? `🗑️ Διαγράφηκε: ${act.title}` : null);
         if (ok) {
           closeModal("delete-modal");
-          showToast("Η δραστηριότητα διαγράφηκε.", "info");
+          showToast("Διαγράφηκε.", "info");
         }
       } finally {
         isModalActionBusy = false;
@@ -3180,16 +2905,14 @@
     document.getElementById("btn-new-week").addEventListener("click", () => {
       const lockedCount = countLockedLegs();
       const oneOffCount = countOneOffActivities();
-      const lockedHint = document.getElementById("nw-locked-hint");
-      const oneOffHint = document.getElementById("nw-oneoff-hint");
 
-      lockedHint.textContent = lockedCount > 0
-        ? `🔒 ${lockedCount} κλειδωμένες αναθέσεις θα διατηρηθούν αυτόματα`
-        : "Πάτα 🔓 σε όποια μετακίνηση θέλεις να μένει μόνιμα ανατεθειμένη";
+      document.getElementById("nw-locked-hint").textContent = lockedCount > 0
+        ? `🔒 ${lockedCount} μόνιμες αναθέσεις θα διατηρηθούν`
+        : "Πάτα 🔓 σε όποια μετακίνηση θέλεις να μένει μόνιμη";
 
-      oneOffHint.textContent = oneOffCount > 0
-        ? `Βρέθηκαν ${oneOffCount} έκτακτα γεγονότα αυτής της εβδομάδας`
-        : "Δεν υπάρχουν καταχωρημένα έκτακτα γεγονότα αυτή τη στιγμή";
+      document.getElementById("nw-oneoff-hint").textContent = oneOffCount > 0
+        ? `Βρέθηκαν ${oneOffCount} έκτακτα γεγονότα`
+        : "Κανένα έκτακτο γεγονός αυτή τη στιγμή";
 
       openModal("new-week-modal");
     });
@@ -3206,14 +2929,9 @@
         const rOneOff = document.getElementById("nw-remove-oneoff").checked;
         const rNote = document.getElementById("nw-reset-notes").checked;
 
-        let removedOneOffs = 0;
         if (rOneOff) {
-          const beforeLen = state.activities.length;
           state.activities = state.activities.filter(a => !a.oneOff);
-          removedOneOffs = beforeLen - state.activities.length;
-          if (filters.status === "oneoff" && countOneOffActivities() === 0) {
-            filters.status = "all";
-          }
+          if (filters.status === "oneoff") filters.status = "all";
         }
 
         state.activities.forEach((act) => {
@@ -3229,16 +2947,14 @@
               act[k].completed = false;
               act[k].completedAt = null;
               act[k].reminderSentKey = null;
-              act[k].lastPing = null;
             }
           });
         });
 
-        const extraInfo = removedOneOffs > 0 ? ` (αφαιρέθηκαν ${removedOneOffs} έκτακτα)` : "";
-        const ok = await saveToCloud(`🔄 ${roleWithArticle(currentRole, true)} ετοίμασε το πρόγραμμα για τη Νέα Εβδομάδα!${extraInfo}`);
+        const ok = await saveToCloud(`🔄 ${roleWithArticle(currentRole, true)} ετοίμασε τη Νέα Εβδομάδα.`);
         if (ok) {
           closeModal("new-week-modal");
-          showToast("Έτοιμο για τη νέα εβδομάδα!", "success");
+          showToast("Έτοιμο για τη νέα εβδομάδα.", "success");
         }
       } finally {
         isModalActionBusy = false;
@@ -3250,7 +2966,7 @@
       const listEl = document.getElementById("notifications-list");
       const list = state.notifications || [];
       if (list.length === 0) {
-        listEl.innerHTML = `<p class="text-center text-xs font-semibold text-[#8c7868] py-8">Δεν υπάρχουν ακόμα ειδοποιήσεις.</p>`;
+        listEl.innerHTML = `<p class="text-center text-xs font-semibold text-[#8c7868] py-8">Δεν υπάρχουν ειδοποιήσεις.</p>`;
         return;
       }
       listEl.innerHTML = list.map((n) => `
@@ -3284,7 +3000,7 @@
     });
 
     // =========================================================
-    // 12. ΡΥΘΜΙΣΕΙΣ (ΠΑΙΔΙΑ / ΠΙΝΕΖΕΣ / NTFY PUSH)
+    // 12. ΡΥΘΜΙΣΕΙΣ
     // =========================================================
     let draftChildren = [];
 
@@ -3294,7 +3010,7 @@
       const btn = document.getElementById("btn-load-demo-week");
       if (btn) {
         btn.className = "w-full py-2.5 px-3 rounded-xl bg-[#fae8c3] hover:bg-[#f5dca6] border border-[#d9a84e] text-[#6b3900] font-bold text-xs transition";
-        btn.textContent = "🧪 Φόρτωση Δοκιμαστικού Προγράμματος (7 ημέρες)";
+        btn.textContent = "Φόρτωση Δοκιμαστικού Προγράμματος (7 ημέρες)";
       }
     }
 
@@ -3369,7 +3085,7 @@
       draftChildren = structuredClone(state.children);
       renderChildrenSettings();
       const ok = await saveToCloud("👶 Ενημερώθηκαν τα στοιχεία των παιδιών.");
-      if (ok) showToast("Τα παιδιά αποθηκεύτηκαν!", "success");
+      if (ok) showToast("Αποθηκεύτηκαν.", "success");
     });
 
     document.getElementById("btn-load-demo-week").addEventListener("click", async () => {
@@ -3377,7 +3093,7 @@
       if (!demoConfirmArmed) {
         demoConfirmArmed = true;
         btn.className = "w-full py-2.5 px-3 rounded-xl bg-[#b91c1c] hover:bg-[#991b1b] text-[#fffaf2] font-extrabold text-xs transition";
-        btn.textContent = "⚠️ Πάτα ξανά για επιβεβαίωση (θα αντικαταστήσει τις δραστηριότητες)";
+        btn.textContent = "Πάτα ξανά για επιβεβαίωση (θα αντικαταστήσει τις δραστηριότητες)";
         demoConfirmTimer = setTimeout(resetDemoButtonState, 5000);
         return;
       }
@@ -3387,14 +3103,14 @@
       const c1 = state.children[0]?.id || "c1";
       const c2 = state.children[1]?.id || c1;
       state.activities = buildDemoActivities(c1, c2);
-      const ok = await saveToCloud("🧪 Φορτώθηκε δοκιμαστικό πρόγραμμα 7 ημερών.");
+      const ok = await saveToCloud("Φορτώθηκε δοκιμαστικό πρόγραμμα.");
       if (ok) {
         closeModal("settings-modal");
-        showToast("Φορτώθηκε το δοκιμαστικό πρόγραμμα!", "success");
+        showToast("Φορτώθηκε το δοκιμαστικό πρόγραμμα.", "success");
       }
     });
 
-    // TAB 2: ΠΙΝΕΖΕΣ
+    // Πινέζες
     function renderPinsSettings() {
       const wrap = document.getElementById("pins-settings-list");
       if (!state.pins.length) {
@@ -3437,7 +3153,7 @@
       const ok = await saveToCloud();
       if (ok) {
         renderPinsSettings();
-        showToast("Η πινέζα προστέθηκε!", "success");
+        showToast("Η πινέζα προστέθηκε.", "success");
       }
     });
 
@@ -3457,7 +3173,7 @@
       }
     });
 
-    // TAB 3: PUSH NTFY
+    // Push ntfy
     function updateTopicDisplays() {
       const code = document.getElementById("push-family-code").value.trim().replace(/[^a-zA-Z0-9_-]/g, "") || "family-code";
       document.getElementById("topic-dad-display").textContent = `${code}-dad`;
@@ -3494,7 +3210,7 @@
       const reminder10m = document.getElementById("push-reminder10m-toggle").checked;
       const familyCode = document.getElementById("push-family-code").value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
       if (enabled && !familyCode) {
-        showToast("Βάλε έναν μυστικό κωδικό οικογένειας.", "warning");
+        showToast("Συμπλήρωσε κωδικό οικογένειας.", "warning");
         return;
       }
       const codeChanged = state.pushSettings?.familyCode !== familyCode;
@@ -3513,7 +3229,7 @@
       const ok = await saveToCloud();
       if (ok) {
         updatePushPill();
-        showToast("Οι ρυθμίσεις ειδοποιήσεων αποθηκεύτηκαν!", "success");
+        showToast("Οι ρυθμίσεις αποθηκεύτηκαν.", "success");
       }
     });
 
@@ -3521,17 +3237,17 @@
       const enabled = document.getElementById("push-enabled-toggle").checked;
       const familyCode = document.getElementById("push-family-code").value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
       if (!enabled || !familyCode) {
-        showToast("Ενεργοποίησε πρώτα τις Push ειδοποιήσεις.", "warning");
+        showToast("Ενεργοποίησε πρώτα τις ειδοποιήσεις.", "warning");
         return;
       }
       const ok = await sendNtfyPush(
         role,
         "🔔 Δοκιμή Οικογενειακού Προγράμματος",
-        `Οι ειδοποιήσεις στο κινητό ${roleGenitive(role)} λειτουργούν κανονικά!`,
+        `Οι ειδοποιήσεις στο κινητό ${roleGenitive(role)} λειτουργούν κανονικά.`,
         4,
         { enabled, familyCode }
       );
-      showToast(ok ? `Η δοκιμή στάλθηκε στο κινητό ${roleGenitive(role)}!` : "Αποτυχία αποστολής δοκιμής", ok ? "success" : "danger");
+      showToast(ok ? `Στάλθηκε δοκιμή ${roleGenitive(role)}.` : "Αποτυχία αποστολής", ok ? "success" : "danger");
     }
 
     document.getElementById("btn-test-dad-push").addEventListener("click", () => testPush("dad"));
@@ -3558,7 +3274,7 @@
       if (syncCurrentDayFilter()) {
         renderFilters();
         renderSchedule();
-        renderFunDashboard();
+        renderOverviewCard();
       }
       renderNextTripWidget();
     }, 60000);
@@ -3566,7 +3282,7 @@
       if (document.visibilityState === "visible") {
         syncCurrentDayFilter();
         renderNextTripWidget();
-        renderFunDashboard();
+        renderOverviewCard();
         renderFilters();
         renderSchedule();
       }
