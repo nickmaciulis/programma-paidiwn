@@ -858,6 +858,33 @@
       { id: "indigo", label: "Ινδικό", hex: "#4f46e5", pillText: "#ffffff", bg: "bg-[#e0e7ff]", text: "text-[#3730a3]", border: "border-[#818cf8]" }
     ];
 
+    // Vector SVG σημαίες για 100% καθαρή απεικόνιση σε iPhone, iPad, Android & Windows (χωρίς "GB"/"FR")
+    const FLAG_SVGS = {
+      gb: `<svg class="inline-block w-[1.25em] h-[0.92em] rounded-[3px] shadow-sm align-[-0.12em] mr-0.5 flex-shrink-0 border border-black/15" viewBox="0 0 60 36" aria-label="Αγγλικά"><rect width="60" height="36" fill="#012169"/><path d="M0,0 L60,36 M60,0 L0,36" stroke="#FFFFFF" stroke-width="7"/><path d="M0,0 L60,36 M60,0 L0,36" stroke="#C8102E" stroke-width="4"/><path d="M30,0 V36 M0,18 H60" stroke="#FFFFFF" stroke-width="11"/><path d="M30,0 V36 M0,18 H60" stroke="#C8102E" stroke-width="6.5"/></svg>`,
+      fr: `<svg class="inline-block w-[1.25em] h-[0.92em] rounded-[3px] shadow-sm align-[-0.12em] mr-0.5 flex-shrink-0 border border-black/15" viewBox="0 0 36 24" aria-label="Γαλλικά"><rect width="12" height="24" fill="#002395"/><rect x="12" width="12" height="24" fill="#FFFFFF"/><rect x="24" width="12" height="24" fill="#ED2939"/></svg>`
+    };
+
+    function normalizeIconCode(icon, title = "") {
+      const raw = String(icon || "").trim();
+      const upper = raw.toUpperCase();
+      if (raw === "🇬🇧" || upper === "GB" || upper === "UK") return "🇬🇧";
+      if (raw === "🇫🇷" || upper === "FR") return "🇫🇷";
+      if (!raw) {
+        const normTitle = normalizeText(title);
+        if (normTitle.includes("αγγλικ")) return "🇬🇧";
+        if (normTitle.includes("γαλλικ")) return "🇫🇷";
+        return "📌";
+      }
+      return raw;
+    }
+
+    function renderActivityIcon(icon, title = "") {
+      const clean = normalizeIconCode(icon, title);
+      if (clean === "🇬🇧") return FLAG_SVGS.gb;
+      if (clean === "🇫🇷") return FLAG_SVGS.fr;
+      return `<span>${escapeHtml(clean)}</span>`;
+    }
+
     function generateFamilyCode() {
       const part = () => Math.random().toString(36).substring(2, 6);
       return `family-${part()}-${part()}`;
@@ -1436,12 +1463,13 @@
       const activities = Array.isArray(raw.activities)
         ? raw.activities.map((a, idx) => {
             const parsedDay = (a.day !== undefined && a.day !== null && a.day !== "") ? Number(a.day) : NaN;
+            const cleanTitle = a.title || "Δραστηριότητα";
             return {
               id: a.id || `a_${Date.now()}_${idx}`,
               childId: children.some(c => c.id === a.childId) ? a.childId : children[0].id,
               day: Number.isInteger(parsedDay) && parsedDay >= 0 && parsedDay <= 6 ? parsedDay : 1,
-              title: a.title || "Δραστηριότητα",
-              icon: a.icon || "📌",
+              title: cleanTitle,
+              icon: normalizeIconCode(a.icon, cleanTitle),
               startTime: sanitizeTime(a.startTime, "17:00"),
               endTime: sanitizeTime(a.endTime, "18:00"),
               pinId: a.pinId || "",
@@ -1701,7 +1729,7 @@
           <div class="next-trip-main-line min-w-0 flex-1">
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="px-1.5 py-0.5 rounded-md bg-[#c25918]/40 text-[#fde4c4] text-[10px] font-extrabold border border-[#e39054]/45 flex-shrink-0">⏳ ${escapeHtml(countdownText)}</span>
-              <span class="text-xs font-extrabold truncate">${escapeHtml(best.act.icon)} ${escapeHtml(best.act.title)}</span>
+              <span class="text-xs font-extrabold truncate flex items-center gap-1">${renderActivityIcon(best.act.icon, best.act.title)}<span>${escapeHtml(best.act.title)}</span></span>
               <span class="text-[11px] font-bold text-[#dfd0be] flex-shrink-0">• ${escapeHtml(child.name)}</span>
             </div>
             <div class="next-trip-inner-meta flex items-center gap-1.5 flex-wrap text-[11px] text-[#e8dccb] font-semibold mt-0.5">
@@ -2139,8 +2167,9 @@
                           </span>
                         ` : ""}
                       </div>
-                      <h3 class="text-base font-extrabold text-[#221a16] truncate ${act.cancelled ? "line-through text-[#8c7868]" : ""}">
-                        ${escapeHtml(act.icon)} ${escapeHtml(act.title)}
+                      <h3 class="text-base font-extrabold text-[#221a16] truncate flex items-center gap-1.5 ${act.cancelled ? "line-through text-[#8c7868]" : ""}">
+                        ${renderActivityIcon(act.icon, act.title)}
+                        <span class="truncate">${escapeHtml(act.title)}</span>
                       </h3>
                     </div>
 
@@ -2330,7 +2359,7 @@
         document.getElementById("act-child").value = act.childId;
         document.getElementById("act-title").value = act.title;
         const iconSel = document.getElementById("act-icon");
-        iconSel.value = act.icon || "📌";
+        iconSel.value = normalizeIconCode(act.icon, act.title);
         if (!iconSel.value) iconSel.value = "📌";
         document.getElementById("act-start").value = act.startTime;
         document.getElementById("act-end").value = act.endTime;
@@ -2445,7 +2474,7 @@
       const id = document.getElementById("act-id").value;
       const childId = document.getElementById("act-child").value;
       const title = document.getElementById("act-title").value.trim();
-      const icon = document.getElementById("act-icon").value || "📌";
+      const icon = normalizeIconCode(document.getElementById("act-icon").value, title);
       const startTime = sanitizeTime(document.getElementById("act-start").value, "17:00");
       const endTime = sanitizeTime(document.getElementById("act-end").value, "18:00");
       const note = document.getElementById("act-note").value.trim();
@@ -2751,7 +2780,7 @@
         const act = state.activities.find(a => a.id === cancelBtn.dataset.cancelAct);
         if (!act) return;
         activeCancelTarget = act.id;
-        document.getElementById("cancel-modal-subtitle").textContent = `${act.icon} ${act.title} (${getChild(act.childId).name})`;
+        document.getElementById("cancel-modal-subtitle").textContent = `${act.title} (${getChild(act.childId).name})`;
         document.getElementById("cancel-custom-reason").value = "";
         openModal("cancel-modal");
         return;
