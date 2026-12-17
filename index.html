@@ -766,6 +766,17 @@
             </label>
           </div>
 
+          <div class="flex items-center justify-between gap-3 bg-[#f3eadc] border border-[#d9cab5] rounded-2xl p-3.5">
+            <div>
+              <p class="text-sm font-extrabold text-[#221a16]">📲 Αποστολή και στους 2 γονείς</p>
+              <p class="text-[11px] text-[#5c4a3e] font-medium">Στέλνει κάθε ενέργεια (Αναλαμβάνω, Παραλήφθηκε κ.λπ.) ταυτόχρονα σε Μπαμπά & Μαμά.</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+              <input id="push-notify-both-toggle" type="checkbox" class="sr-only peer" />
+              <div class="w-11 h-6 bg-[#cbb89e] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[#fffaf2] after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#1e4e68]"></div>
+            </label>
+          </div>
+
           <div class="space-y-2">
             <label for="push-family-code" class="block text-xs font-bold text-[#5c4a3e]">🔑 Κωδικός Οικογένειας (ntfy)</label>
             <div class="flex gap-2">
@@ -971,6 +982,7 @@
       pushSettings: {
         enabled: true,
         reminder10m: true,
+        notifyBoth: false,
         familyCode: "family-84sz-ag43"
       },
       activities: buildDemoActivities("c1", "c2"),
@@ -1031,6 +1043,9 @@
     }
     function otherRole(role) {
       return role === "dad" ? "mom" : "dad";
+    }
+    function dayNameById(dayId) {
+      return DAYS.find(d => d.id === Number(dayId))?.name || "";
     }
     function nowTimeStr() {
       const d = new Date();
@@ -1357,39 +1372,82 @@
       const pill = document.getElementById("push-status-pill");
       if (state.pushSettings?.enabled && state.pushSettings?.familyCode) {
         pill.classList.remove("hidden");
-        pill.innerHTML = state.pushSettings.reminder10m !== false
-          ? "<span>🔔 Push • ⏰ -10λ</span>"
-          : "<span>🔔 Push</span>";
+        const parts = ["🔔 Push"];
+        if (state.pushSettings.reminder10m !== false) parts.push("⏰ -10λ");
+        if (state.pushSettings.notifyBoth) parts.push("📲 x2");
+        pill.innerHTML = `<span>${parts.join(" • ")}</span>`;
       } else {
         pill.classList.add("hidden");
       }
     }
 
     // =========================================================
-    // 5. ΑΠΟΣΤΟΛΗ PUSH ΕΙΔΟΠΟΙΗΣΕΩΝ (NTFY.SH)
+    // 5. ΑΞΙΟΠΙΣΤΗ ΑΠΟΣΤΟΛΗ PUSH ΕΙΔΟΠΟΙΗΣΕΩΝ (NTFY.SH)
+    // - keepalive: true ώστε να μην κόβεται από το iOS Safari όταν κλειδώνει η οθόνη
+    // - Content-Type: application/json
+    // - Υποστήριξη ταυτόχρονης αποστολής και στους 2 γονείς (notifyBoth / targetRoles)
     // =========================================================
-    async function sendNtfyPush(targetRole, title, message, priority = 4, overrideSettings = null) {
-      const ps = overrideSettings || state.pushSettings;
-      if (!ps || !ps.enabled || !ps.familyCode) return false;
-      const cleanCode = ps.familyCode.trim().replace(/[^a-zA-Z0-9_-]/g, "");
-      if (!cleanCode) return false;
-      const topic = `${cleanCode}-${targetRole}`;
+    async function sendSingleNtfyTopic(topic, title, message, priority = 4, clickUrl = "") {
+      const bodyObj = {
+        topic,
+        title: String(title || "Οικογενειακό Πρόγραμμα"),
+        message: String(message || ""),
+        priority: Number(priority) || 4
+      };
+      if (clickUrl) bodyObj.click = String(clickUrl);
 
       try {
         const res = await fetch("https://ntfy.sh", {
           method: "POST",
-          body: JSON.stringify({
-            topic,
-            title,
-            message,
-            priority: Number(priority) || 4
-          })
+          headers: {
+            "Content-Type": "application/json; charset=utf-8"
+          },
+          body: JSON.stringify(bodyObj),
+          keepalive: true
         });
-        return res.ok;
+        if (!res.ok) {
+          console.error("ntfy HTTP error:", res.status, await res.text().catch(() => ""));
+          return { ok: false, status: res.status };
+        }
+        return { ok: true, status: res.status };
       } catch (err) {
-        console.error("ntfy error:", err);
-        return false;
+        console.error("ntfy network error:", err);
+        return { ok: false, status: 0 };
       }
+    }
+
+    async function sendNtfyPush(targetRoleOrRoles, title, message, priority = 4, overrideSettings = null, clickUrl = "") {
+      const ps = overrideSettings || state.pushSettings;
+      if (!ps || !ps.enabled || !ps.familyCode) return true;
+      const cleanCode = ps.familyCode.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+      if (!cleanCode) return false;
+
+      let roles = Array.isArray(targetRoleOrRoles)
+        ? [...new Set(targetRoleOrRoles.filter(r => r === "dad" || r === "mom"))]
+        : (targetRoleOrRoles === "dad" || targetRoleOrRoles === "mom" ? [targetRoleOrRoles] : []);
+
+      // Αν ο χρήστης έχει ενεργοποιήσει το "Αποστολή και στους 2 γονείς" (εκτός αν πρόκειται για μεμονωμένη δοκιμή overrideSettings)
+      if (!overrideSettings && ps.notifyBoth) {
+        roles = ["dad", "mom"];
+      }
+
+      if (roles.length === 0) return true;
+
+      const results = await Promise.all(
+        roles.map(role => sendSingleNtfyTopic(`${cleanCode}-${role}`, title, message, priority, clickUrl))
+      );
+
+      const allOk = results.every(r => r.ok);
+      if (!allOk) {
+        const rateLimited = results.some(r => r.status === 429);
+        showToast(
+          rateLimited
+            ? "⚠️ Προσωρινό όριο ntfy.sh (429). Η αλλαγή αποθηκεύτηκε κανονικά."
+            : "⚠️ Αποθηκεύτηκε, αλλά απέτυχε η αποστολή Push στο ntfy.",
+          "warning"
+        );
+      }
+      return allOk;
     }
 
     // =========================================================
@@ -1457,6 +1515,7 @@
       const pushSettings = {
         enabled: raw.pushSettings?.enabled ?? true,
         reminder10m: raw.pushSettings?.reminder10m ?? true,
+        notifyBoth: Boolean(raw.pushSettings?.notifyBoth),
         familyCode: raw.pushSettings?.familyCode || base.pushSettings.familyCode
       };
 
@@ -1518,11 +1577,14 @@
       }
 
       if (pushPayload) {
-        sendNtfyPush(
-          pushPayload.targetRole,
+        const targets = pushPayload.targetRoles || pushPayload.targetRole;
+        await sendNtfyPush(
+          targets,
           pushPayload.title,
           pushPayload.message,
-          pushPayload.priority || 4
+          pushPayload.priority || 4,
+          null,
+          pushPayload.clickUrl || ""
         );
       }
       return true;
@@ -2523,12 +2585,19 @@
           const day = [...selectedFormDays][0];
           const dayName = DAYS.find(d => d.id === day)?.name || "";
           const idx = state.activities.findIndex(a => a.id === id);
+          let timeChanged = false;
           if (idx !== -1) {
             const prev = state.activities[idx];
             const dropoff = { ...prev.dropoff };
             const pickup = { ...prev.pickup };
-            if (prev.day !== day || prev.startTime !== startTime) dropoff.reminderSentKey = null;
-            if (prev.day !== day || prev.endTime !== endTime) pickup.reminderSentKey = null;
+            if (prev.day !== day || prev.startTime !== startTime) {
+              dropoff.reminderSentKey = null;
+              timeChanged = true;
+            }
+            if (prev.day !== day || prev.endTime !== endTime) {
+              pickup.reminderSentKey = null;
+              timeChanged = true;
+            }
             if (oneOff) {
               dropoff.isDefault = false;
               dropoff.defaultConfig = null;
@@ -2540,7 +2609,14 @@
               childId, day, title, icon, startTime, endTime, pinId, customPin, note, oneOff, dropoff, pickup
             };
           }
-          const ok = await saveToCloud(`${roleEmoji(currentRole)} Ενημερώθηκε: ${title} (${child.name}, ${dayName})`);
+          const pushPayload = timeChanged ? {
+            targetRole: otherRole(currentRole),
+            title: `✏️ Αλλαγή ώρας/ημέρας: ${title} (${child.name})`,
+            message: `${dayName} ${startTime}–${endTime} (από ${roleAccusative(currentRole)}).`,
+            priority: 4
+          } : null;
+
+          const ok = await saveToCloud(`${roleEmoji(currentRole)} Ενημερώθηκε: ${title} (${child.name}, ${dayName})`, pushPayload);
           if (ok) {
             showToast("Αποθηκεύτηκε.", "success");
             closeModal("activity-modal");
@@ -2568,12 +2644,16 @@
             });
           });
 
-          const tag = oneOff ? "✨ Έκτακτο" : "Νέα δραστηριότητα";
-          const notifMsg = orderedDays.length === 1
-            ? `${roleEmoji(currentRole)} ${tag}: ${title} (${child.name}, ${orderedDays[0].name} ${startTime})`
-            : `${roleEmoji(currentRole)} ${tag} (${orderedDays.length} ημέρες): ${title} (${child.name})`;
+          const tag = oneOff ? "✨ Νέο έκτακτο" : "📅 Νέα δραστηριότητα";
+          const daysText = orderedDays.length === 1 ? orderedDays[0].name : orderedDays.map(d => d.short).join(", ");
+          const notifMsg = `${roleEmoji(currentRole)} ${tag}: ${title} (${child.name}, ${daysText} ${startTime})`;
 
-          const ok = await saveToCloud(notifMsg);
+          const ok = await saveToCloud(notifMsg, {
+            targetRole: otherRole(currentRole),
+            title: `${tag}: ${title} (${child.name})`,
+            message: `${daysText} ${startTime}–${endTime} (προστέθηκε από ${roleAccusative(currentRole)}).`,
+            priority: 4
+          });
           if (ok) {
             showToast("Προστέθηκε στο πρόγραμμα.", "success");
             closeModal("activity-modal");
@@ -2592,11 +2672,13 @@
       currentRole = "dad";
       safeStorageSet("family_schedule_role", "dad");
       renderAll();
+      showToast("Ενεργός ρόλος συσκευής: 👨 Μπαμπάς", "info");
     });
     document.getElementById("role-mom").addEventListener("click", () => {
       currentRole = "mom";
       safeStorageSet("family_schedule_role", "mom");
       renderAll();
+      showToast("Ενεργός ρόλος συσκευής: 👩 Μαμά", "info");
     });
 
     document.getElementById("btn-add-activity").addEventListener("click", () => openActivityModal(null));
@@ -2641,13 +2723,14 @@
 
         const leg = act[legKey];
         const child = getChild(act.childId);
+        const dayLabel = dayNameById(act.day);
         const legLabel = legKey === "dropoff" ? "Πήγαινε" : "Έλα";
         const timeStr = legKey === "dropoff" ? act.startTime : act.endTime;
         const recipient = otherRole(currentRole);
 
         if (action === "open-other") {
           activeOtherTarget = { actId, legKey };
-          document.getElementById("other-modal-subtitle").textContent = `${act.title} (${child.name}) • ${legLabel} στις ${timeStr}`;
+          document.getElementById("other-modal-subtitle").textContent = `${act.title} (${child.name}) • ${dayLabel} • ${legLabel} στις ${timeStr}`;
           document.getElementById("other-custom-name").value = leg.otherName || "";
           const lockCheckbox = document.getElementById("other-lock-default");
           const lockWrap = document.getElementById("other-lock-wrap");
@@ -2684,6 +2767,9 @@
             }
           } else if (action === "claim") {
             const prevPending = countPendingLegs();
+            const wasAssignedToOtherParent = (leg.status === "confirmed" || leg.status === "swap") && leg.assignee && leg.assignee !== currentRole;
+            const wasSwap = leg.status === "swap";
+
             leg.status = "confirmed";
             leg.assignee = currentRole;
             leg.otherName = "";
@@ -2693,11 +2779,17 @@
             leg.completedAt = null;
             leg.reminderSentKey = null;
 
-            const msg = `${roleEmoji(currentRole)} ${roleWithArticle(currentRole, true)} ανέλαβε: ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
+            const pushTitle = wasSwap
+              ? `✅ Καλύφθηκε η αλλαγή: ${act.title} (${child.name})`
+              : wasAssignedToOtherParent
+                ? `🙋 Αλλαγή οδηγού: ${act.title} (${child.name})`
+                : `✅ Ανάληψη: ${act.title} (${child.name})`;
+
+            const msg = `${roleEmoji(currentRole)} ${roleWithArticle(currentRole, true)} ανέλαβε: ${legLabel} • ${act.title} (${child.name}, ${dayLabel} ${timeStr})`;
             const ok = await saveToCloud(msg, {
               targetRole: recipient,
-              title: `✅ Ανάληψη: ${act.title} (${child.name})`,
-              message: `${roleWithArticle(currentRole, true)} ανέλαβε το ${legLabel} στις ${timeStr}.`,
+              title: pushTitle,
+              message: `${roleWithArticle(currentRole, true)} ανέλαβε το ${legLabel} (${dayLabel} στις ${timeStr}).`,
               priority: 4
             });
             if (ok) {
@@ -2714,11 +2806,11 @@
             leg.updatedAt = nowTimeStr();
             leg.reminderSentKey = null;
 
-            const msg = `🔄 ${roleWithArticle(currentRole, true)} ζητά αλλαγή: ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
+            const msg = `🔄 ${roleWithArticle(currentRole, true)} ζητά αλλαγή: ${legLabel} • ${act.title} (${child.name}, ${dayLabel} ${timeStr})`;
             const ok = await saveToCloud(msg, {
               targetRole: recipient,
-              title: `🔄 Αίτημα Αλλαγής: ${act.title}`,
-              message: `${roleWithArticle(currentRole, true)} δεν προλαβαίνει το ${legLabel} (${child.name}) στις ${timeStr}.`,
+              title: `🔄 Αίτημα Αλλαγής: ${act.title} (${child.name})`,
+              message: `${roleWithArticle(currentRole, true)} δεν προλαβαίνει το ${legLabel} (${dayLabel} στις ${timeStr}).`,
               priority: 5
             });
             if (ok) showToast("Στάλθηκε αίτημα αλλαγής.", "warning");
@@ -2726,11 +2818,11 @@
             leg.status = "confirmed";
             leg.updatedAt = nowTimeStr();
             leg.reminderSentKey = null;
-            const msg = `${roleEmoji(currentRole)} ${roleWithArticle(currentRole, true)} θα κάνει κανονικά το ${legLabel} • ${act.title} (${timeStr})`;
+            const msg = `${roleEmoji(currentRole)} ${roleWithArticle(currentRole, true)} θα κάνει κανονικά το ${legLabel} • ${act.title} (${dayLabel} ${timeStr})`;
             const ok = await saveToCloud(msg, {
               targetRole: recipient,
-              title: "✅ Ακυρώθηκε το αίτημα αλλαγής",
-              message: `${roleWithArticle(currentRole, true)} θα κάνει κανονικά το ${legLabel} (${act.title} στις ${timeStr}).`,
+              title: `✅ Άκυρη η αλλαγή: ${act.title} (${child.name})`,
+              message: `${roleWithArticle(currentRole, true)} θα κάνει κανονικά το ${legLabel} (${dayLabel} στις ${timeStr}).`,
               priority: 4
             });
             if (ok) showToast("Το αίτημα αλλαγής ακυρώθηκε.", "info");
@@ -2738,11 +2830,16 @@
             leg.completed = true;
             leg.completedAt = nowTimeStr();
             const verb = legKey === "dropoff" ? "έφτασε" : "παραλήφθηκε";
-            const msg = `✅ ${child.name} ${verb} (${act.title} • ${legLabel})`;
+            const whoDidIt = leg.status === "other" && leg.otherName
+              ? `με ${leg.otherName}`
+              : `από ${roleAccusative(leg.assignee || currentRole)}`;
+
+            // Αν η μετακίνηση ήταν σε "Άλλον" (π.χ. Γιαγιά), ενημερώνουμε τον άλλον γονέα. Αν ήταν σε γονέα, ενημερώνουμε επίσης τον άλλον γονέα (ή και τους 2 αν notifyBoth=true).
+            const msg = `✅ ${child.name} ${verb} (${act.title} • ${legLabel} στις ${leg.completedAt})`;
             const ok = await saveToCloud(msg, {
               targetRole: recipient,
-              title: `✅ ${child.name} ${verb}`,
-              message: `${act.title} (${legLabel}) ολοκληρώθηκε στις ${leg.completedAt}.`,
+              title: `✅ ${child.name}: ${legKey === "dropoff" ? "Έφτασε" : "Παραλήφθηκε"}`,
+              message: `${act.title} (${legLabel} • ${whoDidIt}) ολοκληρώθηκε στις ${leg.completedAt}.`,
               priority: 4
             });
             if (ok) {
@@ -2759,7 +2856,13 @@
             await saveToCloud();
           } else if (action === "release") {
             act[legKey] = createEmptyLeg();
-            const ok = await saveToCloud(`⏳ Εκκρεμεί ξανά: ${legLabel} • ${act.title} (${child.name})`);
+            const msg = `⏳ Εκκρεμεί ξανά: ${legLabel} • ${act.title} (${child.name}, ${dayLabel} ${timeStr})`;
+            const ok = await saveToCloud(msg, {
+              targetRole: recipient,
+              title: `⏳ Ελεύθερο δρομολόγιο: ${act.title} (${child.name})`,
+              message: `${roleWithArticle(currentRole, true)} αποδέσμευσε το ${legLabel} (${dayLabel} στις ${timeStr}).`,
+              priority: 4
+            });
             if (ok) showToast("Επανήλθε σε εκκρεμότητα.", "info");
           }
         } finally {
@@ -2780,7 +2883,7 @@
         const act = state.activities.find(a => a.id === cancelBtn.dataset.cancelAct);
         if (!act) return;
         activeCancelTarget = act.id;
-        document.getElementById("cancel-modal-subtitle").textContent = `${act.title} (${getChild(act.childId).name})`;
+        document.getElementById("cancel-modal-subtitle").textContent = `${act.title} (${getChild(act.childId).name} • ${dayNameById(act.day)})`;
         document.getElementById("cancel-custom-reason").value = "";
         openModal("cancel-modal");
         return;
@@ -2791,11 +2894,18 @@
         if (!ensureConnected()) return;
         const act = state.activities.find(a => a.id === restoreBtn.dataset.restoreAct);
         if (!act) return;
+        const child = getChild(act.childId);
+        const dayLabel = dayNameById(act.day);
         act.cancelled = false;
         act.cancelReason = "";
         act.dropoff.reminderSentKey = null;
         act.pickup.reminderSentKey = null;
-        const ok = await saveToCloud(`↩️ Επαναφορά: ${act.title} (${getChild(act.childId).name})`);
+        const ok = await saveToCloud(`↩️ Επαναφορά: ${act.title} (${child.name}, ${dayLabel})`, {
+          targetRole: otherRole(currentRole),
+          title: `↩️ Επανήλθε: ${act.title} (${child.name})`,
+          message: `Θα γίνει κανονικά (${dayLabel} ${act.startTime}–${act.endTime}).`,
+          priority: 4
+        });
         if (ok) showToast("Η δραστηριότητα επανήλθε.", "success");
         return;
       }
@@ -2822,6 +2932,7 @@
         const legKey = activeOtherTarget.legKey;
         const leg = act[legKey];
         const child = getChild(act.childId);
+        const dayLabel = dayNameById(act.day);
         const legLabel = legKey === "dropoff" ? "Πήγαινε" : "Έλα";
         const timeStr = legKey === "dropoff" ? act.startTime : act.endTime;
         const prevPending = countPendingLegs();
@@ -2841,11 +2952,11 @@
           leg.defaultConfig = { status: "other", assignee: null, otherName: cleanName };
         }
 
-        const msg = `👴 ${leg.otherName}: ${legLabel} • ${act.title} (${child.name}) στις ${timeStr}`;
+        const msg = `👴 ${leg.otherName}: ${legLabel} • ${act.title} (${child.name}, ${dayLabel} ${timeStr})`;
         const ok = await saveToCloud(msg, {
           targetRole: otherRole(currentRole),
           title: `👴 Ανάθεση σε ${leg.otherName}`,
-          message: `${act.title} (${child.name}) — ${legLabel} στις ${timeStr}.`,
+          message: `${act.title} (${child.name}) — ${legLabel} (${dayLabel} στις ${timeStr}).`,
           priority: 4
         });
         if (ok) {
@@ -2888,11 +2999,12 @@
         act.dropoff.reminderSentKey = null;
         act.pickup.reminderSentKey = null;
         const child = getChild(act.childId);
+        const dayLabel = dayNameById(act.day);
 
-        const ok = await saveToCloud(`🌧️ Ακυρώθηκε: ${act.title} (${child.name}) — ${act.cancelReason}`, {
+        const ok = await saveToCloud(`🌧️ Ακυρώθηκε: ${act.title} (${child.name}, ${dayLabel}) — ${act.cancelReason}`, {
           targetRole: otherRole(currentRole),
           title: `🌧️ Ακύρωση: ${act.title} (${child.name})`,
-          message: `Λόγος: ${act.cancelReason} (από ${roleAccusative(currentRole)}).`,
+          message: `${dayLabel} • Λόγος: ${act.cancelReason} (από ${roleAccusative(currentRole)}).`,
           priority: 4
         });
         if (ok) {
@@ -2919,8 +3031,18 @@
       isModalActionBusy = true;
       try {
         const act = state.activities.find(a => a.id === activeDeleteTarget);
+        const child = act ? getChild(act.childId) : null;
+        const dayLabel = act ? dayNameById(act.day) : "";
         state.activities = state.activities.filter(a => a.id !== activeDeleteTarget);
-        const ok = await saveToCloud(act ? `🗑️ Διαγράφηκε: ${act.title}` : null);
+        const ok = await saveToCloud(
+          act ? `🗑️ Διαγράφηκε: ${act.title} (${child.name}, ${dayLabel})` : null,
+          act ? {
+            targetRole: otherRole(currentRole),
+            title: `🗑️ Διαγράφηκε: ${act.title} (${child.name})`,
+            message: `Αφαιρέθηκε από το πρόγραμμα (${dayLabel} ${act.startTime}) από ${roleAccusative(currentRole)}.`,
+            priority: 4
+          } : null
+        );
         if (ok) {
           closeModal("delete-modal");
           showToast("Διαγράφηκε.", "info");
@@ -2980,7 +3102,12 @@
           });
         });
 
-        const ok = await saveToCloud(`🔄 ${roleWithArticle(currentRole, true)} ετοίμασε τη Νέα Εβδομάδα.`);
+        const ok = await saveToCloud(`🔄 ${roleWithArticle(currentRole, true)} ετοίμασε τη Νέα Εβδομάδα.`, {
+          targetRole: otherRole(currentRole),
+          title: "🔄 Έτοιμη η Νέα Εβδομάδα",
+          message: `${roleWithArticle(currentRole, true)} μηδένισε το πρόγραμμα για τη νέα εβδομάδα.`,
+          priority: 4
+        });
         if (ok) {
           closeModal("new-week-modal");
           showToast("Έτοιμο για τη νέα εβδομάδα.", "success");
@@ -3212,6 +3339,7 @@
     function renderPushSettings() {
       document.getElementById("push-enabled-toggle").checked = Boolean(state.pushSettings?.enabled);
       document.getElementById("push-reminder10m-toggle").checked = state.pushSettings?.reminder10m !== false;
+      document.getElementById("push-notify-both-toggle").checked = Boolean(state.pushSettings?.notifyBoth);
       document.getElementById("push-family-code").value = state.pushSettings?.familyCode || generateFamilyCode();
       updateTopicDisplays();
     }
@@ -3237,6 +3365,7 @@
       if (!ensureConnected()) return;
       const enabled = document.getElementById("push-enabled-toggle").checked;
       const reminder10m = document.getElementById("push-reminder10m-toggle").checked;
+      const notifyBoth = document.getElementById("push-notify-both-toggle").checked;
       const familyCode = document.getElementById("push-family-code").value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
       if (enabled && !familyCode) {
         showToast("Συμπλήρωσε κωδικό οικογένειας.", "warning");
@@ -3245,7 +3374,7 @@
       const codeChanged = state.pushSettings?.familyCode !== familyCode;
       document.getElementById("push-family-code").value = familyCode;
       updateTopicDisplays();
-      state.pushSettings = { enabled, reminder10m, familyCode };
+      state.pushSettings = { enabled, reminder10m, notifyBoth, familyCode };
 
       if (codeChanged) {
         state.activities.forEach((act) => {
@@ -3276,7 +3405,7 @@
         4,
         { enabled, familyCode }
       );
-      showToast(ok ? `Στάλθηκε δοκιμή ${roleGenitive(role)}.` : "Αποτυχία αποστολής", ok ? "success" : "danger");
+      if (ok) showToast(`Στάλθηκε δοκιμή ${roleGenitive(role)}.`, "success");
     }
 
     document.getElementById("btn-test-dad-push").addEventListener("click", () => testPush("dad"));
