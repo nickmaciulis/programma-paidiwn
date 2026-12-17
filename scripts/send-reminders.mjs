@@ -2,6 +2,11 @@ const PROJECT_ID = "family-weekly-schedule-37b78";
 const API_KEY = "AIzaSyCig9FSEYEceYgA-fh9CLYdIjuMmkYBeqk";
 const DOC_URL = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/family_schedules/main`;
 
+const FETCH_TIMEOUT_MS = 10000;
+// Παράθυρο υπενθύμισης: από 18 λεπτά πριν έως και 2 λεπτά μετά (καλύπτει καθυστερήσεις cron του GitHub Actions)
+const MIN_DIFF_MINUTES = -2;
+const MAX_DIFF_MINUTES = 18;
+
 // Μετατροπή από Firestore REST format σε κανονικό JS object
 function fromFs(val) {
   if (!val || typeof val !== "object") return null;
@@ -45,7 +50,7 @@ function toFs(val) {
   return { nullValue: null };
 }
 
-// Τρέχουσα ώρα Ελλάδας (Europe/Athens — διαχειρίζεται αυτόματα χειμερινή/θερινή ώρα)
+// Τρέχουσα ώρα Ελλάδας (Europe/Athens — χειμερινή & θερινή ώρα αυτόματα)
 function getAthensNow() {
   const now = new Date();
   const fmt = new Intl.DateTimeFormat("en-GB", {
@@ -65,30 +70,130 @@ function getAthensNow() {
   return {
     dateStr: `${parts.year}-${parts.month}-${parts.day}`,
     dayOfWeek: dayMap[parts.weekday],
-    nowMinutes: hour * 60 + minute
+    nowMinutes: hour * 60 + minute,
+    timeLabel: `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`
   };
 }
 
 function timeToMinutes(t) {
   if (typeof t !== "string" || !t.includes(":")) return -1;
   const [h, m] = t.split(":").map(Number);
-  return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : -1;
+  return Number.isFinite(h) && Number.isFinite(m) && h >= 0 && h <= 23 && m >= 0 && m <= 59
+    ? h * 60 + m
+    : -1;
 }
 
 function getMapsUrl(pin) {
   if (!pin) return "";
   const urlMatch = String(pin.url || pin.query || "").match(/https?:\/\/\S+/i);
   if (urlMatch) return urlMatch[0];
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pin.query || pin.name || "")}`;
+  const q = String(pin.query || pin.name || "").trim();
+  return q ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` : "";
 }
 
-async function main() {
-  const res = await fetch(`${DOC_URL}?key=${API_KEY}`);
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// Αξιόπιστη αποστολή στο ntfy.sh με JSON headers, timeout & retry
+async function postToNtfy(payload, maxAttempts = 2) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const res = await fetch("https://ntfy.sh", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+      });
+
+      if (res.ok) return true;
+
+      const errText = await res.text().catch(() => "");
+      console.warn(`ntfy HTTP ${res.status} (προσπάθεια ${attempt}/${maxAttempts}): ${errText}`);
+
+      // Retry μόνο σε rate-limit (429) ή προσωρινό σφάλμα server (5xx)
+      if (attempt < maxAttempts && (res.status === 429 || res.status >= 500)) {
+        await sleep(1500 * attempt);
+        continue;
+      }
+      return false;
+    } catch (err) {
+      console.warn(`ntfy σφάλμα δικτύου (προσπάθεια ${attempt}/${maxAttempts}):`, err.message || err);
+      if (attempt < maxAttempts) {
+        await sleep(1500 * attempt);
+        continue;
+      }
+      return false;
+    }
+  }
+  return false;
+}
+
+async function fetchScheduleDoc() {
+  const res = await fetch(`${DOC_URL}?key=${API_KEY}`, {
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+  });
   if (!res.ok) {
     throw new Error(`Firestore GET failed: ${res.status} ${await res.text()}`);
   }
   const doc = await res.json();
-  const data = fromFs({ mapValue: { fields: doc.fields || {} } });
+  return {
+    updateTime: doc.updateTime || "",
+    data: fromFs({ mapValue: { fields: doc.fields || {} } })
+  };
+}
+
+// Ασφαλής αποθήκευση των reminderSentKey χωρίς να χάνονται ταυτόχρονες αλλαγές από τα κινητά
+async function saveSentKeysSafely(sentUpdates, initialActivities, initialUpdateTime) {
+  let activitiesToSave = initialActivities;
+  let targetUpdateTime = initialUpdateTime;
+
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const params = new URLSearchParams({
+      "updateMask.fieldPaths": "activities",
+      key: API_KEY
+    });
+    if (targetUpdateTime) {
+      params.set("currentDocument.updateTime", targetUpdateTime);
+    }
+
+    const patchRes = await fetch(`${DOC_URL}?${params.toString()}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify({ fields: { activities: toFs(activitiesToSave) } }),
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+    });
+
+    if (patchRes.ok) {
+      console.log("Ενημερώθηκε με ασφάλεια το Firestore.");
+      return;
+    }
+
+    // 400 / 409 σημαίνει συνήθως ότι το έγγραφο τροποποιήθηκε μόλις από κάποιο κινητό:
+    // Ξαναδιαβάζουμε τα φρέσκα δεδομένα και περνάμε μόνο τα νέα reminderSentKey
+    if (attempt === 1 && (patchRes.status === 400 || patchRes.status === 409)) {
+      console.log("Το πρόγραμμα άλλαξε παράλληλα από συσκευή — επανασυγχρονισμός πριν το PATCH...");
+      const fresh = await fetchScheduleDoc();
+      targetUpdateTime = fresh.updateTime;
+      activitiesToSave = Array.isArray(fresh.data.activities) ? fresh.data.activities : [];
+
+      for (const upd of sentUpdates) {
+        const found = activitiesToSave.find((a) => a && a.id === upd.actId);
+        if (found && found[upd.legKey]) {
+          found[upd.legKey].reminderSentKey = upd.sentKey;
+        }
+      }
+      continue;
+    }
+
+    throw new Error(`Firestore PATCH failed: ${patchRes.status} ${await patchRes.text()}`);
+  }
+}
+
+async function main() {
+  const { updateTime, data } = await fetchScheduleDoc();
 
   const ps = data.pushSettings || {};
   if (!ps.enabled || ps.reminder10m === false || !ps.familyCode) {
@@ -99,69 +204,80 @@ async function main() {
   const cleanCode = String(ps.familyCode).trim().replace(/[^a-zA-Z0-9_-]/g, "");
   if (!cleanCode) return;
 
-  const { dateStr, dayOfWeek, nowMinutes } = getAthensNow();
+  const notifyBoth = Boolean(ps.notifyBoth);
+  const { dateStr, dayOfWeek, nowMinutes, timeLabel } = getAthensNow();
+  console.log(`Έλεγχος υπενθυμίσεων (${dateStr} ${timeLabel} Ελλάδας, ημέρα=${dayOfWeek})...`);
+
   const children = Array.isArray(data.children) ? data.children : [];
   const pins = Array.isArray(data.pins) ? data.pins : [];
   const activities = Array.isArray(data.activities) ? data.activities : [];
 
-  let changed = false;
+  const sentUpdates = [];
 
   for (const act of activities) {
     if (!act || act.cancelled || Number(act.day) !== dayOfWeek) continue;
 
     const child = children.find((c) => c.id === act.childId) || { name: "Παιδί" };
     const pin = (act.pinId && pins.find((p) => p.id === act.pinId)) || act.customPin || null;
+    const mapsUrl = getMapsUrl(pin);
 
     for (const legKey of ["dropoff", "pickup"]) {
       const leg = act[legKey];
-      if (!leg || leg.status !== "confirmed" || leg.completed || !leg.assignee) continue;
+      if (!leg || leg.completed) continue;
+
+      let targetRoles = [];
+      let ownerTag = "";
+
+      if (leg.status === "confirmed" && (leg.assignee === "dad" || leg.assignee === "mom")) {
+        targetRoles = notifyBoth ? ["dad", "mom"] : [leg.assignee];
+        ownerTag = leg.assignee;
+      } else if (leg.status === "other" && leg.otherName && notifyBoth) {
+        // Αν έχει επιλεγεί αποστολή και στους 2 γονείς, υπενθυμίζει και τα δρομολόγια Τρίτων (π.χ. Παππούς/Γιαγιά)
+        targetRoles = ["dad", "mom"];
+        ownerTag = `other:${leg.otherName}`;
+      } else {
+        continue;
+      }
 
       const timeStr = legKey === "dropoff" ? act.startTime : act.endTime;
       const legMin = timeToMinutes(timeStr);
       if (legMin < 0) continue;
 
       const diffMin = legMin - nowMinutes;
-      // Παράθυρο 1 έως 15 λεπτά πριν την ώρα (καλύπτει τυχόν μικρή καθυστέρηση του cron)
-      if (diffMin < 1 || diffMin > 15) continue;
+      if (diffMin < MIN_DIFF_MINUTES || diffMin > MAX_DIFF_MINUTES) continue;
 
-      const sentKey = `${dateStr}:${timeStr}:${leg.assignee}`;
+      const sentKey = `${dateStr}:${timeStr}:${ownerTag}`;
       if (leg.reminderSentKey === sentKey) continue;
 
       const legLabel = legKey === "dropoff" ? "Πήγαινε" : "Έλα";
-      const payload = {
-        topic: `${cleanCode}-${leg.assignee}`,
-        title: `⏰ Σε ${diffMin} λεπτά: ${act.title} (${child.name})`,
-        message: `${legLabel} στις ${timeStr}${pin ? ` • 📍 ${pin.name}` : ""}`,
-        priority: 4
-      };
-      if (pin) payload.click = getMapsUrl(pin);
+      const timingPrefix = diffMin <= 0 ? "⏰ Τώρα" : `⏰ Σε ${diffMin} λεπτά`;
+      const whoSuffix = leg.status === "other" && leg.otherName ? ` (👴 ${leg.otherName})` : "";
 
-      const ntfyRes = await fetch("https://ntfy.sh", {
-        method: "POST",
-        body: JSON.stringify(payload)
-      });
+      const results = await Promise.all(
+        targetRoles.map((role) => {
+          const payload = {
+            topic: `${cleanCode}-${role}`,
+            title: `${timingPrefix}: ${act.title} (${child.name})`,
+            message: `${legLabel} στις ${timeStr}${whoSuffix}${pin ? ` • 📍 ${pin.name}` : ""}`,
+            priority: 4
+          };
+          if (mapsUrl) payload.click = mapsUrl;
+          return postToNtfy(payload);
+        })
+      );
 
-      if (ntfyRes.ok) {
+      if (results.some(Boolean)) {
         leg.reminderSentKey = sentKey;
-        changed = true;
-        console.log(`Στάλθηκε υπενθύμιση: ${act.title} (${legLabel}) -> ${leg.assignee}`);
+        sentUpdates.push({ actId: act.id, legKey, sentKey });
+        console.log(`✅ Στάλθηκε υπενθύμιση: ${act.title} (${legLabel} ${timeStr}) -> ${targetRoles.join(", ")}`);
       } else {
-        console.error(`Αποτυχία ntfy: ${ntfyRes.status}`);
+        console.error(`❌ Αποτυχία αποστολής ntfy για: ${act.title} (${legLabel})`);
       }
     }
   }
 
-  if (changed) {
-    const patchUrl = `${DOC_URL}?updateMask.fieldPaths=activities&key=${API_KEY}`;
-    const patchRes = await fetch(patchUrl, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fields: { activities: toFs(activities) } })
-    });
-    if (!patchRes.ok) {
-      throw new Error(`Firestore PATCH failed: ${patchRes.status} ${await patchRes.text()}`);
-    }
-    console.log("Ενημερώθηκε το Firestore.");
+  if (sentUpdates.length > 0) {
+    await saveSentKeysSafely(sentUpdates, activities, updateTime);
   } else {
     console.log("Καμία εκκρεμής υπενθύμιση αυτή τη στιγμή.");
   }
