@@ -158,7 +158,8 @@
         font-size: 16px !important;
       }
     }
-/* Διόρθωση πλάτους time inputs στο iPhone Safari */
+
+    /* Διόρθωση πλάτους πεδίων ώρας στο iPhone Safari */
     input[type="time"] {
       -webkit-appearance: none;
       appearance: none;
@@ -169,6 +170,7 @@
       display: block;
       text-align: center;
     }
+
     @keyframes slideDownToast {
       0% { transform: translateY(-20px); opacity: 0; }
       100% { transform: translateY(0); opacity: 1; }
@@ -234,7 +236,7 @@
       }
     }
 
-    /* Κινητό σε Landscape (διατηρεί το sticky με ελάχιστο ύψος) */
+    /* Κινητό σε Landscape */
     @media (orientation: landscape) and (max-height: 540px) {
       .header-inner-wrap {
         padding-top: 0.35rem !important;
@@ -411,7 +413,6 @@
     <span class="text-lg leading-none text-[#f6b763]">+</span>
     <span>Νέα Δραστηριότητα</span>
   </button>
-
   <!-- =========================================================
        MODAL: ΠΡΟΣΘΗΚΗ / ΕΠΕΞΕΡΓΑΣΙΑ ΔΡΑΣΤΗΡΙΟΤΗΤΑΣ
   ========================================================== -->
@@ -465,14 +466,14 @@
 
         <!-- Τίτλος & Εικονίδιο -->
         <div class="grid grid-cols-3 gap-3">
-          <div class="col-span-2">
+          <div class="col-span-2 min-w-0">
             <label for="act-title" class="block text-xs font-bold text-[#5c4a3e] mb-1">Δραστηριότητα</label>
             <input id="act-title" type="text" required placeholder="π.χ. Σχολείο, Αγγλικά, Ποδόσφαιρο..."
               class="w-full rounded-xl border border-[#d4c3ac] bg-[#f4ece0] px-3 py-2.5 text-sm font-semibold text-[#221a16] placeholder-[#94806e] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]" />
           </div>
-          <div>
+          <div class="min-w-0">
             <label for="act-icon" class="block text-xs font-bold text-[#5c4a3e] mb-1">Εικονίδιο</label>
-            <select id="act-icon" class="w-full rounded-xl border border-[#d4c3ac] bg-[#f4ece0] px-3 py-2.5 text-sm font-semibold text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]">
+            <select id="act-icon" class="w-full rounded-xl border border-[#d4c3ac] bg-[#f4ece0] px-2 py-2.5 text-sm font-semibold text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]">
               <option value="🏫">🏫 Σχολείο</option>
               <option value="🇬🇧">🇬🇧 Αγγλικά</option>
               <option value="🇫🇷">🇫🇷 Γαλλικά</option>
@@ -491,8 +492,8 @@
           </div>
         </div>
 
-        <!-- Ώρες -->
-        <div class="bg-[#f3eadc] border border-[#d9cab5] rounded-2xl p-3 space-y-2">
+        <!-- Ώρες (διορθωμένο πλάτος για iPhone Safari) -->
+        <div class="bg-[#f3eadc] border border-[#d9cab5] rounded-2xl p-3 space-y-2 overflow-hidden">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-[#5c4a3e]">🕒 Ώρα Έναρξης & Λήξης</span>
             <span id="act-duration-preview" class="text-xs font-extrabold text-[#143d52] bg-[#d6ebf2] border border-[#96c4d4] px-2 py-0.5 rounded-full">⏱️ 1ω</span>
@@ -509,6 +510,7 @@
                 class="w-full min-w-0 max-w-full rounded-xl border border-[#d4c3ac] bg-[#fffaf2] px-2 py-2 text-sm font-bold text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]" />
             </div>
           </div>
+        </div>
 
         <!-- Έκτακτο γεγονός (μία φορά) -->
         <label class="flex items-center gap-2.5 bg-[#f3eadc] border border-[#d9cab5] rounded-2xl px-3.5 py-2.5 cursor-pointer">
@@ -878,7 +880,6 @@
       { id: "indigo", label: "Ινδικό", hex: "#4f46e5", pillText: "#ffffff", bg: "bg-[#e0e7ff]", text: "text-[#3730a3]", border: "border-[#818cf8]" }
     ];
 
-    // Vector SVG σημαίες για 100% καθαρή απεικόνιση σε iPhone, iPad, Android & Windows (χωρίς "GB"/"FR")
     const FLAG_SVGS = {
       gb: `<svg class="inline-block w-[1.25em] h-[0.92em] rounded-[3px] shadow-sm align-[-0.12em] mr-0.5 flex-shrink-0 border border-black/15" viewBox="0 0 60 36" aria-label="Αγγλικά"><rect width="60" height="36" fill="#012169"/><path d="M0,0 L60,36 M60,0 L0,36" stroke="#FFFFFF" stroke-width="7"/><path d="M0,0 L60,36 M60,0 L0,36" stroke="#C8102E" stroke-width="4"/><path d="M30,0 V36 M0,18 H60" stroke="#FFFFFF" stroke-width="11"/><path d="M30,0 V36 M0,18 H60" stroke="#C8102E" stroke-width="6.5"/></svg>`,
       fr: `<svg class="inline-block w-[1.25em] h-[0.92em] rounded-[3px] shadow-sm align-[-0.12em] mr-0.5 flex-shrink-0 border border-black/15" viewBox="0 0 36 24" aria-label="Γαλλικά"><rect width="12" height="24" fill="#002395"/><rect x="12" width="12" height="24" fill="#FFFFFF"/><rect x="24" width="12" height="24" fill="#ED2939"/></svg>`
@@ -912,8 +913,8 @@
 
     function createEmptyLeg() {
       return {
-        status: "pending", // pending | confirmed | swap | other
-        assignee: null,    // dad | mom | null
+        status: "pending",
+        assignee: null,
         otherName: "",
         assignedBy: null,
         updatedAt: null,
@@ -1134,7 +1135,6 @@
         .replace(/'/g, "&#39;");
     }
 
-    // Μόνιμες Αναθέσεις (Default Lock)
     function extractDefaultConfig(leg) {
       if (!leg) return null;
       if ((leg.status === "confirmed" || leg.status === "swap") && leg.assignee) {
@@ -1266,9 +1266,6 @@
       }, 3400);
     }
 
-    // =========================================================
-    // 4Β. ΔΙΑΚΡΙΤΙΚΟ ΚΟΜΦΕΤΙ ΟΛΟΚΛΗΡΩΣΗΣ
-    // =========================================================
     function launchConfetti() {
       const canvas = document.getElementById("confetti-canvas");
       if (!canvas) return;
@@ -1391,7 +1388,7 @@
     }
 
     // =========================================================
-    // 5. ΑΠΟΣΤΟΛΗ PUSH ΕΙΔΟΠΟΙΗΣΕΩΝ (NTFY.SH)
+    // 5. ΑΠΟΣΤΟΛΗ PUSH ΕΙΔΟΠΟΙΗΣΕΩΝ (NTFY.SH — ΑΡΧΙΚΗ ΔΟΚΙΜΑΣΜΕΝΗ ΕΚΔΟΣΗ)
     // =========================================================
     async function sendNtfyPush(targetRole, title, message, priority = 4, overrideSettings = null) {
       const ps = overrideSettings || state.pushSettings;
@@ -1408,8 +1405,8 @@
           roles.map(async (role) => {
             const payload = {
               topic: `${cleanCode}-${role}`,
-              title,
-              message,
+              title: String(title || "Οικογενειακό Πρόγραμμα"),
+              message: String(message || ""),
               priority: Number(priority) || 4
             };
             const res = await fetch("https://ntfy.sh", {
@@ -1552,7 +1549,7 @@
         return false;
       }
 
-      if (pushPayload) {
+      if (pushPayload && pushPayload.targetRole) {
         sendNtfyPush(
           pushPayload.targetRole,
           pushPayload.title,
@@ -1657,7 +1654,6 @@
       }
       return conflictSet;
     }
-
     // =========================================================
     // 8. RENDERING (ΚΑΘΑΡΟ & ΛΙΤΟ UI)
     // =========================================================
@@ -2186,7 +2182,6 @@
               <div class="h-2 w-full flex-shrink-0" style="background:${cm.hex}"></div>
               <div class="p-4 space-y-3 flex-1 flex flex-col justify-between min-w-0">
                 <div class="space-y-2.5 min-w-0">
-                  <!-- Επικεφαλίδα Κάρτας -->
                   <div class="flex items-start justify-between gap-2 min-w-0">
                     <div class="min-w-0 space-y-1">
                       <div class="flex items-center gap-1.5 flex-wrap">
@@ -2208,7 +2203,6 @@
                       </h3>
                     </div>
 
-                    <!-- Εργαλεία Κάρτας -->
                     <div class="flex items-center gap-1 flex-shrink-0">
                       ${pin ? `
                         <a href="${escapeHtml(getMapsUrl(pin))}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(pin.name)}"
@@ -2238,7 +2232,6 @@
                     </div>
                   </div>
 
-                  <!-- Σημείωση (μόνο αν υπάρχει) -->
                   ${!act.cancelled && act.note ? `
                     <div class="marquee-wrapper overflow-hidden rounded-xl bg-[#fce9c2] border border-[#d9a441] py-1.5 px-2.5 cursor-pointer" title="Πάτησε για παύση/συνέχιση">
                       <div class="marquee-track text-xs font-bold text-[#5c3100]">
@@ -2249,7 +2242,6 @@
                   ` : ""}
                 </div>
 
-                <!-- Περιεχόμενο Μετακινήσεων -->
                 ${act.cancelled ? `
                   <div class="rounded-2xl bg-[#ece2d3] border border-[#d4c3ac] px-3 py-2.5 flex items-center justify-between gap-2">
                     <span class="text-xs font-bold text-[#4a3a30]">🌧️ Ακυρώθηκε: ${escapeHtml(act.cancelReason || "Για αυτή την εβδομάδα")}</span>
@@ -2639,7 +2631,7 @@
     });
 
     // =========================================================
-    // 11. ΕΝΕΡΓΕΙΕΣ ΚΑΡΤΩΝ & ΦΙΛΤΡΩΝ
+    // 11. ΕΝΕΡΓΕΙΕΣ ΚΑΡΤΩΝ, HEADER & ΦΙΛΤΡΩΝ
     // =========================================================
     document.getElementById("role-dad").addEventListener("click", () => {
       currentRole = "dad";
@@ -3367,17 +3359,17 @@
       const enabled = document.getElementById("push-enabled-toggle").checked;
       const familyCode = document.getElementById("push-family-code").value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
       if (!enabled || !familyCode) {
-        showToast("Ενεργοποίησε πρώτα τις ειδοποιήσεις.", "warning");
+        showToast("Ενεργοποίησε πρώτα τις Push ειδοποιήσεις.", "warning");
         return;
       }
       const ok = await sendNtfyPush(
         role,
         "🔔 Δοκιμή Οικογενειακού Προγράμματος",
-        `Οι ειδοποιήσεις στο κινητό ${roleGenitive(role)} λειτουργούν κανονικά.`,
+        `Οι ειδοποιήσεις στο κινητό ${roleGenitive(role)} λειτουργούν κανονικά!`,
         4,
         { enabled, familyCode }
       );
-      if (ok) showToast(`Στάλθηκε δοκιμή ${roleGenitive(role)}.`, "success");
+      showToast(ok ? `Η δοκιμή στάλθηκε στο κινητό ${roleGenitive(role)}!` : "Αποτυχία αποστολής δοκιμής.", ok ? "success" : "danger");
     }
 
     document.getElementById("btn-test-dad-push").addEventListener("click", () => testPush("dad"));
