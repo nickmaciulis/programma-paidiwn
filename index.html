@@ -1388,59 +1388,30 @@
     }
 
     // =========================================================
-    // 5. ΑΠΟΣΤΟΛΗ PUSH ΕΙΔΟΠΟΙΗΣΕΩΝ (NTFY.SH — GET /publish NO-CORS)
+    // 5. ΑΠΟΣΤΟΛΗ PUSH ΕΙΔΟΠΟΙΗΣΕΩΝ (NTFY.SH)
     // =========================================================
     async function sendNtfyPush(targetRole, title, message, priority = 4, overrideSettings = null) {
       const ps = overrideSettings || state.pushSettings;
       if (!ps || !ps.enabled || !ps.familyCode) return false;
       const cleanCode = ps.familyCode.trim().replace(/[^a-zA-Z0-9_-]/g, "");
       if (!cleanCode) return false;
+      const topic = `${cleanCode}-${targetRole}`;
 
-      const roles = (!overrideSettings && ps.notifyBoth)
-        ? ["dad", "mom"]
-        : [targetRole];
-
-      const cleanTitle = String(title || "Οικογενειακό Πρόγραμμα");
-      const cleanMsg = String(message || "");
-      const cleanPrio = String(Number(priority) || 4);
-
-      const sendOne = async (role) => {
-        const topic = `${cleanCode}-${role}`;
-        const params = new URLSearchParams({
-          title: cleanTitle,
-          message: cleanMsg,
-          priority: cleanPrio
+      try {
+        const res = await fetch("https://ntfy.sh", {
+          method: "POST",
+          body: JSON.stringify({
+            topic,
+            title,
+            message,
+            priority: Number(priority) || 4
+          })
         });
-        const url = `https://ntfy.sh/${encodeURIComponent(topic)}/publish?${params.toString()}`;
-
-        try {
-          await fetch(url, {
-            method: "GET",
-            mode: "no-cors",
-            cache: "no-store",
-            credentials: "omit",
-            referrerPolicy: "no-referrer"
-          });
-          return true;
-        } catch (err) {
-          // Εφεδρικός τρόπος αν το Safari κόψει το fetch: αθόρυβο iframe στο ίδιο /publish URL
-          try {
-            const iframe = document.createElement("iframe");
-            iframe.style.display = "none";
-            iframe.referrerPolicy = "no-referrer";
-            iframe.src = url;
-            document.body.appendChild(iframe);
-            setTimeout(() => iframe.remove(), 4000);
-            return true;
-          } catch (e2) {
-            console.error("ntfy error:", err, e2);
-            return false;
-          }
-        }
-      };
-
-      const results = await Promise.all(roles.map(sendOne));
-      return results.every(Boolean);
+        return res.ok;
+      } catch (err) {
+        console.error("ntfy error:", err);
+        return false;
+      }
     }
 
     // =========================================================
