@@ -1323,32 +1323,35 @@
     }
 
     // =========================================================
-    // 5. ΑΠΟΣΤΟΛΗ PUSH & ΠΡΟΓΡΑΜΜΑΤΙΣΜΕΝΩΝ ΥΠΕΝΘΥΜΙΣΕΩΝ (-10') ΜΕΣΩ NTFY.SH
+    // 5. ΑΜΕΣΗ ΑΠΟΣΤΟΛΗ PUSH (1'') ΜΕΣΩ GOOGLE APPS SCRIPT -> NTFY
     // =========================================================
-    async function sendNtfyPush(targetRole, title, message, priority = 4, overrideSettings = null, extraPayload = null) {
+    const GAS_PUSH_URL = "https://script.google.com/macros/s/AKfycbw6NmCPD5bdg0nyMSv8LWlrClbFO5D4pZ7V_5bMlpQwBzSjbFRKLuRpR523JyiWOHMD/exec";
+
+    async function sendNtfyPush(targetRole, title, message, priority = 4, overrideSettings = null) {
       const ps = overrideSettings || state.pushSettings;
       if (!ps || !ps.enabled || !ps.familyCode) return false;
       const cleanCode = ps.familyCode.trim().replace(/[^a-zA-Z0-9_-]/g, "");
       if (!cleanCode) return false;
-      const topic = `${cleanCode}-${targetRole}`;
 
+      const roles = (!overrideSettings && ps.notifyBoth) ? ["dad", "mom"] : [targetRole];
+      const topics = roles.map(r => `${cleanCode}-${r}`);
       const payload = {
-        topic,
-        title,
-        message,
+        topics,
+        title: String(title || "Οικογενειακό Πρόγραμμα"),
+        message: String(message || ""),
         priority: Number(priority) || 4
       };
-      if (extraPayload?.delay) payload.delay = String(extraPayload.delay);
-      if (extraPayload?.click) payload.click = String(extraPayload.click);
 
       try {
-        const res = await fetch("https://ntfy.sh", {
+        await fetch(GAS_PUSH_URL, {
           method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(payload)
         });
-        return res.ok;
+        return "direct";
       } catch (err) {
-        console.error("ntfy error:", err);
+        console.error("GAS push error:", err);
         return false;
       }
     }
