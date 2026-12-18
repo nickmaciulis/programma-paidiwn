@@ -35,21 +35,31 @@ function toFs(val) {
 }
 
 async function sendToNtfy(topic, title, message, priority = 4) {
-  const res = await fetch("https://ntfy.sh/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json; charset=utf-8" },
-    body: JSON.stringify({
-      topic,
-      title: String(title || "Οικογενειακό Πρόγραμμα"),
-      message: String(message || ""),
-      priority: Number(priority) || 4
-    })
-  });
-  if (!res.ok) {
-    console.error(`ntfy error (${topic}): HTTP ${res.status}`, await res.text().catch(() => ""));
+  const cleanTopic = String(topic || "").trim();
+  if (!cleanTopic) return false;
+
+  try {
+    const res = await fetch("https://ntfy.sh/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify({
+        topic: cleanTopic,
+        title: String(title || "Οικογενειακό Πρόγραμμα"),
+        message: String(message || ""),
+        priority: Number(priority) || 4
+      })
+    });
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => "");
+      console.error(`ntfy error (${cleanTopic}): HTTP ${res.status}`, errBody);
+      return false;
+    }
+    console.log(`ntfy sent OK -> ${cleanTopic}`);
+    return true;
+  } catch (err) {
+    console.error(`ntfy network error (${cleanTopic}):`, err);
     return false;
   }
-  return true;
 }
 
 function getAthensNow() {
@@ -99,7 +109,7 @@ async function main() {
     const oneHourAgo = Date.now() - 60 * 60 * 1000;
 
     for (const item of pendingPushes) {
-      const topics = Array.isArray(item.topics) ? item.topics.filter(Boolean) : [];
+      const topics = Array.isArray(item?.topics) ? item.topics.filter(Boolean) : [];
       if (topics.length === 0) continue;
 
       const failedTopics = [];
@@ -108,7 +118,7 @@ async function main() {
         if (!ok) failedTopics.push(topic);
       }
 
-      if (failedTopics.length > 0 && (item.createdAt || 0) > oneHourAgo) {
+      if (failedTopics.length > 0 && (Number(item.createdAt) || 0) > oneHourAgo) {
         remaining.push({ ...item, topics: failedTopics });
       }
     }
@@ -145,18 +155,18 @@ async function main() {
             ? [leg.assignee]
             : ["dad", "mom"];
 
-          const okAll = (await Promise.all(
-            targetRoles.map(role =>
-              sendToNtfy(
-                `${cleanCode}-${role}`,
-                `⏰ Σε ${diff}λ: ${act.title} (${childName})`,
-                `${legLabel} στις ${legTime}`,
-                5
-              )
-            )
-          )).every(Boolean);
+          let allOk = true;
+          for (const role of targetRoles) {
+            const ok = await sendToNtfy(
+              `${cleanCode}-${role}`,
+              `⏰ Σε ${diff}λ: ${act.title} (${childName})`,
+              `${legLabel} στις ${legTime}`,
+              5
+            );
+            if (!ok) allOk = false;
+          }
 
-          if (okAll) {
+          if (allOk) {
             leg.reminderSentKey = dateKey;
             activitiesChanged = true;
           }
@@ -177,7 +187,10 @@ async function main() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ fields: fieldsToUpdate })
     });
-    if (!patchRes.ok) throw new Error(`Firestore PATCH failed: ${patchRes.status}`);
+    if (!patchRes.ok) {
+      const errText = await patchRes.text().catch(() => "");
+      throw new Error(`Firestore PATCH failed: ${patchRes.status} ${errText}`);
+    }
     console.log("Firestore updated:", updateMask.join(", "));
   } else {
     console.log("Nothing to send.");
