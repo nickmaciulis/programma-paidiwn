@@ -158,7 +158,17 @@
         font-size: 16px !important;
       }
     }
-
+/* Διόρθωση πλάτους time inputs στο iPhone Safari */
+    input[type="time"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      display: block;
+      text-align: center;
+    }
     @keyframes slideDownToast {
       0% { transform: translateY(-20px); opacity: 0; }
       100% { transform: translateY(0); opacity: 1; }
@@ -488,18 +498,17 @@
             <span id="act-duration-preview" class="text-xs font-extrabold text-[#143d52] bg-[#d6ebf2] border border-[#96c4d4] px-2 py-0.5 rounded-full">⏱️ 1ω</span>
           </div>
           <div class="grid grid-cols-2 gap-3">
-            <div>
+            <div class="min-w-0">
               <label for="act-start" class="block text-[11px] font-semibold text-[#6e5a4d] mb-1">Έναρξη (Πήγαινε)</label>
               <input id="act-start" type="time" required value="17:00"
-                class="w-full rounded-xl border border-[#d4c3ac] bg-[#fffaf2] px-3 py-2 text-sm font-bold text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]" />
+                class="w-full min-w-0 max-w-full rounded-xl border border-[#d4c3ac] bg-[#fffaf2] px-2 py-2 text-sm font-bold text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]" />
             </div>
-            <div>
+            <div class="min-w-0">
               <label for="act-end" class="block text-[11px] font-semibold text-[#6e5a4d] mb-1">Λήξη (Έλα)</label>
               <input id="act-end" type="time" required value="18:00"
-                class="w-full rounded-xl border border-[#d4c3ac] bg-[#fffaf2] px-3 py-2 text-sm font-bold text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]" />
+                class="w-full min-w-0 max-w-full rounded-xl border border-[#d4c3ac] bg-[#fffaf2] px-2 py-2 text-sm font-bold text-[#221a16] focus:outline-none focus:ring-2 focus:ring-[#1e4e68]" />
             </div>
           </div>
-        </div>
 
         <!-- Έκτακτο γεγονός (μία φορά) -->
         <label class="flex items-center gap-2.5 bg-[#f3eadc] border border-[#d9cab5] rounded-2xl px-3.5 py-2.5 cursor-pointer">
