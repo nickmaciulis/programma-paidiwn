@@ -1388,7 +1388,7 @@
     }
 
     // =========================================================
-    // 5. ΑΠΟΣΤΟΛΗ PUSH ΕΙΔΟΠΟΙΗΣΕΩΝ (NTFY.SH — ΑΡΧΙΚΗ ΔΟΚΙΜΑΣΜΕΝΗ ΕΚΔΟΣΗ)
+    // 5. ΑΠΟΣΤΟΛΗ PUSH ΕΙΔΟΠΟΙΗΣΕΩΝ (NTFY.SH — GET /publish NO-CORS)
     // =========================================================
     async function sendNtfyPush(targetRole, title, message, priority = 4, overrideSettings = null) {
       const ps = overrideSettings || state.pushSettings;
@@ -1402,67 +1402,45 @@
 
       const cleanTitle = String(title || "Οικογενειακό Πρόγραμμα");
       const cleanMsg = String(message || "");
-      const cleanPrio = Number(priority) || 4;
-      let lastError = "";
+      const cleanPrio = String(Number(priority) || 4);
 
       const sendOne = async (role) => {
         const topic = `${cleanCode}-${role}`;
+        const params = new URLSearchParams({
+          title: cleanTitle,
+          message: cleanMsg,
+          priority: cleanPrio
+        });
+        const url = `https://ntfy.sh/${encodeURIComponent(topic)}/publish?${params.toString()}`;
 
-        // 1η προσπάθεια: Απλό POST απευθείας στο topic (χωρίς headers, χωρίς JSON)
         try {
-          const r1 = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}?priority=${cleanPrio}`, {
-            method: "POST",
-            body: `${cleanTitle}\n${cleanMsg}`
-          });
-          if (r1.ok) return true;
-          lastError = `POST-topic HTTP ${r1.status}`;
-        } catch (e1) {
-          lastError = `POST-topic: ${e1?.message || "err"}`;
-        }
-
-        // 2η προσπάθεια: Απλό GET στο /publish
-        try {
-          const params = new URLSearchParams({
-            title: cleanTitle,
-            message: cleanMsg,
-            priority: String(cleanPrio)
-          });
-          const r2 = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}/publish?${params.toString()}`, {
+          await fetch(url, {
             method: "GET",
-            cache: "no-store"
+            mode: "no-cors",
+            cache: "no-store",
+            credentials: "omit",
+            referrerPolicy: "no-referrer"
           });
-          if (r2.ok) return true;
-          lastError = `GET-pub HTTP ${r2.status}`;
-        } catch (e2) {
-          lastError = `GET-pub: ${e2?.message || "err"}`;
+          return true;
+        } catch (err) {
+          // Εφεδρικός τρόπος αν το Safari κόψει το fetch: αθόρυβο iframe στο ίδιο /publish URL
+          try {
+            const iframe = document.createElement("iframe");
+            iframe.style.display = "none";
+            iframe.referrerPolicy = "no-referrer";
+            iframe.src = url;
+            document.body.appendChild(iframe);
+            setTimeout(() => iframe.remove(), 4000);
+            return true;
+          } catch (e2) {
+            console.error("ntfy error:", err, e2);
+            return false;
+          }
         }
-
-        // 3η προσπάθεια: Κλασικό POST JSON στο root
-        try {
-          const r3 = await fetch("https://ntfy.sh/", {
-            method: "POST",
-            body: JSON.stringify({
-              topic,
-              title: cleanTitle,
-              message: cleanMsg,
-              priority: cleanPrio
-            })
-          });
-          if (r3.ok) return true;
-          lastError = `POST-json HTTP ${r3.status}`;
-        } catch (e3) {
-          lastError = `POST-json: ${e3?.message || "err"}`;
-        }
-
-        return false;
       };
 
       const results = await Promise.all(roles.map(sendOne));
-      const allOk = results.every(Boolean);
-      if (!allOk && lastError) {
-        showToast(`Σφάλμα ntfy: ${lastError}`, "warning");
-      }
-      return allOk;
+      return results.every(Boolean);
     }
 
     // =========================================================
