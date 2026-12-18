@@ -1382,10 +1382,8 @@
     }
 
     // =========================================================
-    // 5. ΑΞΙΟΠΙΣΤΗ ΑΠΟΣΤΟΛΗ PUSH ΕΙΔΟΠΟΙΗΣΕΩΝ (NTFY.SH)
-    // - keepalive: true ώστε να μην κόβεται από το iOS Safari όταν κλειδώνει η οθόνη
-    // - Content-Type: application/json
-    // - Υποστήριξη ταυτόχρονης αποστολής και στους 2 γονείς (notifyBoth / targetRoles)
+    // 5. ΑΠΟΣΤΟΛΗ PUSH ΕΙΔΟΠΟΙΗΣΕΩΝ (NTFY.SH)
+    // Απλό POST χωρίς custom headers ώστε να αποφεύγεται CORS preflight στο Safari
     // =========================================================
     async function sendSingleNtfyTopic(topic, title, message, priority = 4, clickUrl = "") {
       const bodyObj = {
@@ -1402,13 +1400,14 @@
           body: JSON.stringify(bodyObj)
         });
         if (!res.ok) {
-          console.error("ntfy HTTP error:", res.status, await res.text().catch(() => ""));
-          return { ok: false, status: res.status };
+          const txt = await res.text().catch(() => "");
+          console.error("ntfy HTTP error:", res.status, txt);
+          return { ok: false, status: res.status, detail: `HTTP ${res.status}` };
         }
-        return { ok: true, status: res.status };
+        return { ok: true, status: res.status, detail: "" };
       } catch (err) {
         console.error("ntfy network error:", err);
-        return { ok: false, status: 0 };
+        return { ok: false, status: 0, detail: err?.message || "Network error" };
       }
     }
 
@@ -1422,7 +1421,6 @@
         ? [...new Set(targetRoleOrRoles.filter(r => r === "dad" || r === "mom"))]
         : (targetRoleOrRoles === "dad" || targetRoleOrRoles === "mom" ? [targetRoleOrRoles] : []);
 
-      // Αν ο χρήστης έχει ενεργοποιήσει το "Αποστολή και στους 2 γονείς" (εκτός αν πρόκειται για μεμονωμένη δοκιμή overrideSettings)
       if (!overrideSettings && ps.notifyBoth) {
         roles = ["dad", "mom"];
       }
@@ -1435,11 +1433,12 @@
 
       const allOk = results.every(r => r.ok);
       if (!allOk) {
-        const rateLimited = results.some(r => r.status === 429);
+        const failed = results.find(r => !r.ok);
+        const reason = failed?.detail || "";
         showToast(
-          rateLimited
-            ? "⚠️ Προσωρινό όριο ntfy.sh (429). Η αλλαγή αποθηκεύτηκε κανονικά."
-            : "⚠️ Αποθηκεύτηκε, αλλά απέτυχε η αποστολή Push στο ntfy.",
+          failed?.status === 429
+            ? "⚠️ Προσωρινό όριο ntfy.sh (429). Η αλλαγή αποθηκεύτηκε."
+            : `⚠️ Απέτυχε το ntfy (${reason})`,
           "warning"
         );
       }
@@ -2830,7 +2829,6 @@
               ? `με ${leg.otherName}`
               : `από ${roleAccusative(leg.assignee || currentRole)}`;
 
-            // Αν η μετακίνηση ήταν σε "Άλλον" (π.χ. Γιαγιά), ενημερώνουμε τον άλλον γονέα. Αν ήταν σε γονέα, ενημερώνουμε επίσης τον άλλον γονέα (ή και τους 2 αν notifyBoth=true).
             const msg = `✅ ${child.name} ${verb} (${act.title} • ${legLabel} στις ${leg.completedAt})`;
             const ok = await saveToCloud(msg, {
               targetRole: recipient,
