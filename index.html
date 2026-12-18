@@ -1386,26 +1386,26 @@
     // Απλό POST χωρίς custom headers ώστε να αποφεύγεται CORS preflight στο Safari
     // =========================================================
     async function sendSingleNtfyTopic(topic, title, message, priority = 4, clickUrl = "") {
-      const bodyObj = {
-        topic,
+      const params = new URLSearchParams({
         title: String(title || "Οικογενειακό Πρόγραμμα"),
-        message: String(message || ""),
-        priority: Number(priority) || 4
-      };
-      if (clickUrl) bodyObj.click = String(clickUrl);
-      const payload = JSON.stringify(bodyObj);
+        priority: String(Number(priority) || 4)
+      });
+      if (clickUrl) params.set("click", String(clickUrl));
+
+      const url = `https://ntfy.sh/${encodeURIComponent(topic)}?${params.toString()}`;
 
       try {
-        await fetch("https://ntfy.sh", {
+        const res = await fetch(url, {
           method: "POST",
-          mode: "no-cors",
-          body: payload
+          body: String(message || "")
         });
-        return { ok: true, status: 200, detail: "" };
-      } catch (err) {
-        if (navigator.sendBeacon && navigator.sendBeacon("https://ntfy.sh", payload)) {
-          return { ok: true, status: 200, detail: "" };
+        if (!res.ok) {
+          const txt = await res.text().catch(() => "");
+          console.error("ntfy HTTP error:", res.status, txt);
+          return { ok: false, status: res.status, detail: `HTTP ${res.status}` };
         }
+        return { ok: true, status: res.status, detail: "" };
+      } catch (err) {
         console.error("ntfy network error:", err);
         return { ok: false, status: 0, detail: err?.message || "Network error" };
       }
