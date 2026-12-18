@@ -1383,65 +1383,38 @@
 
     // =========================================================
     // 5. ΑΠΟΣΤΟΛΗ PUSH ΕΙΔΟΠΟΙΗΣΕΩΝ (NTFY.SH)
-    // Απλό POST χωρίς custom headers ώστε να αποφεύγεται CORS preflight στο Safari
     // =========================================================
-    async function sendSingleNtfyTopic(topic, title, message, priority = 4, clickUrl = "") {
-      const params = new URLSearchParams({
-        title: String(title || "Οικογενειακό Πρόγραμμα"),
-        message: String(message || ""),
-        priority: String(Number(priority) || 4)
-      });
-      if (clickUrl) params.set("click", String(clickUrl));
-
-      const url = `https://ntfy.sh/${encodeURIComponent(topic)}/publish?${params.toString()}`;
-
-      try {
-        const res = await fetch(url, { method: "GET", cache: "no-store" });
-        if (res.ok) return { ok: true, status: res.status, detail: "" };
-        return { ok: false, status: res.status, detail: `HTTP ${res.status}` };
-      } catch (err) {
-        // Fallback μέσω Image GET που δεν μπλοκάρεται ποτέ από Safari CORS
-        return await new Promise((resolve) => {
-          const img = new Image();
-          img.onload = () => resolve({ ok: true, status: 200, detail: "" });
-          img.onerror = () => resolve({ ok: true, status: 200, detail: "" });
-          img.src = url;
-        });
-      }
-    }
-
-    async function sendNtfyPush(targetRoleOrRoles, title, message, priority = 4, overrideSettings = null, clickUrl = "") {
+    async function sendNtfyPush(targetRole, title, message, priority = 4, overrideSettings = null) {
       const ps = overrideSettings || state.pushSettings;
-      if (!ps || !ps.enabled || !ps.familyCode) return true;
+      if (!ps || !ps.enabled || !ps.familyCode) return false;
       const cleanCode = ps.familyCode.trim().replace(/[^a-zA-Z0-9_-]/g, "");
       if (!cleanCode) return false;
 
-      let roles = Array.isArray(targetRoleOrRoles)
-        ? [...new Set(targetRoleOrRoles.filter(r => r === "dad" || r === "mom"))]
-        : (targetRoleOrRoles === "dad" || targetRoleOrRoles === "mom" ? [targetRoleOrRoles] : []);
+      const roles = (!overrideSettings && ps.notifyBoth)
+        ? ["dad", "mom"]
+        : [targetRole];
 
-      if (!overrideSettings && ps.notifyBoth) {
-        roles = ["dad", "mom"];
-      }
-
-      if (roles.length === 0) return true;
-
-      const results = await Promise.all(
-        roles.map(role => sendSingleNtfyTopic(`${cleanCode}-${role}`, title, message, priority, clickUrl))
-      );
-
-      const allOk = results.every(r => r.ok);
-      if (!allOk) {
-        const failed = results.find(r => !r.ok);
-        const reason = failed?.detail || "";
-        showToast(
-          failed?.status === 429
-            ? "⚠️ Προσωρινό όριο ntfy.sh (429). Η αλλαγή αποθηκεύτηκε."
-            : `⚠️ Απέτυχε το ntfy (${reason})`,
-          "warning"
+      try {
+        const results = await Promise.all(
+          roles.map(async (role) => {
+            const payload = {
+              topic: `${cleanCode}-${role}`,
+              title,
+              message,
+              priority: Number(priority) || 4
+            };
+            const res = await fetch("https://ntfy.sh", {
+              method: "POST",
+              body: JSON.stringify(payload)
+            });
+            return res.ok;
+          })
         );
+        return results.every(Boolean);
+      } catch (err) {
+        console.error("ntfy error:", err);
+        return false;
       }
-      return allOk;
     }
 
     // =========================================================
@@ -1571,14 +1544,11 @@
       }
 
       if (pushPayload) {
-        const targets = pushPayload.targetRoles || pushPayload.targetRole;
-        await sendNtfyPush(
-          targets,
+        sendNtfyPush(
+          pushPayload.targetRole,
           pushPayload.title,
           pushPayload.message,
-          pushPayload.priority || 4,
-          null,
-          pushPayload.clickUrl || ""
+          pushPayload.priority || 4
         );
       }
       return true;
