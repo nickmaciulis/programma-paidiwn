@@ -1541,7 +1541,6 @@
       const pendingPushes = Array.isArray(raw.pendingPushes) ? raw.pendingPushes : [];
 
       return { children, pins, pushSettings, activities, notifications, pendingPushes };
-    }
 
     async function saveToCloud(notifText = null, pushPayload = null) {
       if (!ensureConnected()) return false;
