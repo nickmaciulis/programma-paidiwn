@@ -1323,51 +1323,32 @@
     }
 
     // =========================================================
-    // 5. ΑΠΟΣΤΟΛΗ PUSH (ΑΠΕΥΘΕΙΑΣ + ΕΦΕΔΡΙΚΗ ΟΥΡΑ GITHUB ACTIONS)
+    // 5. ΑΠΟΣΤΟΛΗ PUSH & ΠΡΟΓΡΑΜΜΑΤΙΣΜΕΝΩΝ ΥΠΕΝΘΥΜΙΣΕΩΝ (-10') ΜΕΣΩ NTFY.SH
     // =========================================================
-    async function sendNtfyPush(targetRole, title, message, priority = 4, overrideSettings = null) {
+    async function sendNtfyPush(targetRole, title, message, priority = 4, overrideSettings = null, extraPayload = null) {
       const ps = overrideSettings || state.pushSettings;
       if (!ps || !ps.enabled || !ps.familyCode) return false;
       const cleanCode = ps.familyCode.trim().replace(/[^a-zA-Z0-9_-]/g, "");
       if (!cleanCode) return false;
+      const topic = `${cleanCode}-${targetRole}`;
 
-      const roles = (!overrideSettings && ps.notifyBoth) ? ["dad", "mom"] : [targetRole];
-      const cleanTitle = String(title || "Οικογενειακό Πρόγραμμα");
-      const cleanMsg = String(message || "");
-      const cleanPrio = Number(priority) || 4;
-      const topics = roles.map(r => `${cleanCode}-${r}`);
-
-      try {
-        const results = await Promise.all(
-          topics.map(async (topic) => {
-            const res = await fetch("https://ntfy.sh", {
-              method: "POST",
-              body: JSON.stringify({ topic, title: cleanTitle, message: cleanMsg, priority: cleanPrio })
-            });
-            return res.ok;
-          })
-        );
-        if (results.every(Boolean)) return "direct";
-      } catch (err) {
-        console.warn("Direct ntfy blocked, queuing for GitHub Actions:", err);
-      }
-
-      if (!isCloudConnected) return false;
-      const item = {
-        id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        topics,
-        title: cleanTitle,
-        message: cleanMsg,
-        priority: cleanPrio,
-        createdAt: Date.now()
+      const payload = {
+        topic,
+        title,
+        message,
+        priority: Number(priority) || 4
       };
-      state.pendingPushes = [...(state.pendingPushes || []), item].slice(-20);
+      if (extraPayload?.delay) payload.delay = String(extraPayload.delay);
+      if (extraPayload?.click) payload.click = String(extraPayload.click);
 
       try {
-        await setDoc(scheduleDocRef, { pendingPushes: state.pendingPushes }, { merge: true });
-        return "queued";
+        const res = await fetch("https://ntfy.sh", {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        return res.ok;
       } catch (err) {
-        console.error("Push queue error:", err);
+        console.error("ntfy error:", err);
         return false;
       }
     }
