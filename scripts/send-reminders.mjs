@@ -99,15 +99,17 @@ async function main() {
     const oneHourAgo = Date.now() - 60 * 60 * 1000;
 
     for (const item of pendingPushes) {
-      const topics = Array.isArray(item.topics) ? item.topics : [];
+      const topics = Array.isArray(item.topics) ? item.topics.filter(Boolean) : [];
       if (topics.length === 0) continue;
 
-      const results = await Promise.all(
-        topics.map(t => sendToNtfy(t, item.title, item.message, item.priority || 4))
-      );
-      const allOk = results.every(Boolean);
-      if (!allOk && (item.createdAt || 0) > oneHourAgo) {
-        remaining.push(item);
+      const failedTopics = [];
+      for (const topic of topics) {
+        const ok = await sendToNtfy(topic, item.title, item.message, item.priority || 4);
+        if (!ok) failedTopics.push(topic);
+      }
+
+      if (failedTopics.length > 0 && (item.createdAt || 0) > oneHourAgo) {
+        remaining.push({ ...item, topics: failedTopics });
       }
     }
 
