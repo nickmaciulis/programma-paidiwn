@@ -1388,28 +1388,56 @@
     }
 
     // =========================================================
-    // 5. ΑΠΟΣΤΟΛΗ PUSH ΕΙΔΟΠΟΙΗΣΕΩΝ (NTFY.SH)
+    // 5. ΑΠΟΣΤΟΛΗ PUSH (ΑΠΕΥΘΕΙΑΣ + ΕΦΕΔΡΙΚΗ ΟΥΡΑ GITHUB ACTIONS)
     // =========================================================
     async function sendNtfyPush(targetRole, title, message, priority = 4, overrideSettings = null) {
       const ps = overrideSettings || state.pushSettings;
       if (!ps || !ps.enabled || !ps.familyCode) return false;
       const cleanCode = ps.familyCode.trim().replace(/[^a-zA-Z0-9_-]/g, "");
       if (!cleanCode) return false;
-      const topic = `${cleanCode}-${targetRole}`;
+
+      const roles = (!overrideSettings && ps.notifyBoth) ? ["dad", "mom"] : [targetRole];
+      const cleanTitle = String(title || "Οικογενειακό Πρόγραμμα");
+      const cleanMsg = String(message || "");
+      const cleanPrio = Number(priority) || 4;
+      const topics = roles.map(r => `${cleanCode}-${r}`);
+
+      // 1. Δοκιμή απευθείας αποστολής (1 δευτερόλεπτο, αν το επιτρέπει το ntfy.sh)
+      try {
+        const results = await Promise.all(
+          topics.map(async (topic) => {
+            const res = await fetch("https://ntfy.sh", {
+              method: "POST",
+              body: JSON.stringify({ topic, title: cleanTitle, message: cleanMsg, priority: cleanPrio })
+            });
+            return res.ok;
+          })
+        );
+        if (results.every(Boolean)) return true;
+      } catch (err) {
+        console.warn("Direct ntfy blocked, queuing for GitHub Actions:", err);
+      }
+
+      // 2. Αν ο browser μπλοκαριστεί (403), αποστολή μέσω GitHub Actions
+      if (!isCloudConnected) return false;
+      const item = {
+        id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        topics,
+        title: cleanTitle,
+        message: cleanMsg,
+        priority: cleanPrio,
+        createdAt: Date.now()
+      };
+      state.pendingPushes = [...(state.pendingPushes || []), item].slice(-20);
 
       try {
-        const res = await fetch("https://ntfy.sh", {
-          method: "POST",
-          body: JSON.stringify({
-            topic,
-            title,
-            message,
-            priority: Number(priority) || 4
-          })
-        });
-        return res.ok;
+        await setDoc(scheduleDocRef, { pendingPushes: state.pendingPushes }, { merge: true });
+        if (overrideSettings) {
+          showToast("⏳ Μπήκε στην ουρά του GitHub Actions για αποστολή στο ntfy.", "info");
+        }
+        return true;
       } catch (err) {
-        console.error("ntfy error:", err);
+        console.error("Push queue error:", err);
         return false;
       }
     }
@@ -1509,7 +1537,10 @@
 
       const notifications = Array.isArray(raw.notifications) ? raw.notifications : [];
 
-      return { children, pins, pushSettings, activities, notifications };
+      const notifications = Array.isArray(raw.notifications) ? raw.notifications : [];
+      const pendingPushes = Array.isArray(raw.pendingPushes) ? raw.pendingPushes : [];
+
+      return { children, pins, pushSettings, activities, notifications, pendingPushes };
     }
 
     async function saveToCloud(notifText = null, pushPayload = null) {
